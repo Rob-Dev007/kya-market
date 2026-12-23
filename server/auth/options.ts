@@ -7,6 +7,7 @@ import bcrypt from "bcrypt";
 import prisma from "@/server/db";
 import { env } from "@/server/env";
 import { isAdminEmail } from "@/server/auth/admin";
+import { clientIp, rateLimits, retryAfterMinutes } from "@/server/rate-limit";
 
 const INVALID_CREDENTIALS = "Credenciales inválidas";
 
@@ -28,6 +29,16 @@ function buildAuthOptions(): AuthOptions {
         },
         async authorize(credentials) {
           if (!credentials?.email || !credentials.password) throw new Error(INVALID_CREDENTIALS);
+
+          // Antes de tocar la BD o bcrypt: por IP (fuerza bruta) y por email (ataque distribuido a una cuenta).
+          const [byIp, byEmail] = await Promise.all([
+            rateLimits.loginByIp.limit(await clientIp()),
+            rateLimits.loginByEmail.limit(credentials.email.trim().toLowerCase()),
+          ]);
+          if (!byIp.success || !byEmail.success) {
+            const reset = Math.max(byIp.success ? 0 : byIp.reset, byEmail.success ? 0 : byEmail.reset);
+            throw new Error(`Demasiados intentos. Intenta en ${retryAfterMinutes(reset)} min.`);
+          }
 
           // Búsqueda insensible a mayúsculas: el registro guarda emails en minúsculas,
           // pero hay cuentas antiguas guardadas tal como se escribieron.

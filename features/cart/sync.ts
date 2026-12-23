@@ -24,7 +24,7 @@ export async function syncCartWithServer(): Promise<CartSyncSummary | null> {
   return {
     removed: before.filter((item) => !after.has(item.id)).map((item) => item.name),
     repriced: before
-      .filter((item) => after.has(item.id) && after.get(item.id)!.price !== item.price)
+      .filter((item) => after.has(item.id) && after.get(item.id)!.priceCents !== item.priceCents)
       .map((item) => item.name),
   };
 }

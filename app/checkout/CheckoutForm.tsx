@@ -1,10 +1,10 @@
 'use client';
 
 import { UseCart } from "@/hooks/useCart";
-import FormatPrices from "@/utils/FormatPrices";
 import { useStripe, useElements, PaymentElement, AddressElement } from "@stripe/react-stripe-js";
 import { useState, useEffect } from "react";
 import { toast } from "react-hot-toast";
+import { formatCents } from "@/shared/money";
 import Heading from "../components/Heading";
 import Button from "../components/button";
 
@@ -19,7 +19,7 @@ const CheckoutForm = ({ clientSecret, handlePaymentSuccess }: CheckoutFormProps)
     const elements = useElements();
     const [ isLoading, setIsLoading ] = useState(false);
 
-    const formattedPrice = FormatPrices(cartTotalAmount);
+    const formattedPrice = formatCents(cartTotalAmount);
     
     useEffect(()=>{
         if(!stripe){

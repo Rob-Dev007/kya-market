@@ -6,7 +6,7 @@ import SetColor from "@/app/components/products/SetColor";
 import SetQuantity from "@/app/components/products/setQuantity";
 import { UseCart } from "@/hooks/useCart";
 import { Rating } from "@mui/material";
-import { Product } from "@prisma/client";
+import type { ProductWithReviews } from "@/features/catalog/types";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MdCheckCircle } from "react-icons/md";
@@ -15,14 +15,7 @@ import { MAX_QUANTITY, MIN_QUANTITY } from "@/features/cart/reducer";
 
 
 interface ProductProps {
-    product: Product & {
-        images: SelectedImg[],
-        reviews: {
-          rating: number,
-          comment: string
-        }[],
-        inStock: boolean
-      }
+    product: ProductWithReviews
 }
 /** Definido fuera del componente: crearlo en cada render reinicia su estado y el de sus hijos. */
 const Horizontal = ()=>{
@@ -39,7 +32,7 @@ const ProductDetails = ({ product }: ProductProps)=>{
         brand: product.brand,
         selectedImg: {...product.images[0]},
         quantity: 1,
-        price: product.price
+        priceCents: product.priceCents
     })
 
     const router = useRouter();

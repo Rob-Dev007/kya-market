@@ -168,6 +168,8 @@ enum OrderStatus {
     PENDING         @map("pending")
     PAID            @map("complete")
     AMOUNT_MISMATCH @map("amount_mismatch")
+    // Pagada sin stock suficiente al confirmarse: se reembolsó automáticamente.
+    REFUNDED        @map("refunded")
 }
 
 enum DeliveryStatus {

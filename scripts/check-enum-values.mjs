@@ -11,7 +11,7 @@ import { PrismaClient } from "@prisma/client";
 
 // Deben coincidir con los @map de prisma/schema.prisma.
 const EXPECTED = {
-  status: { values: ["pending", "complete", "amount_mismatch"], required: true },
+  status: { values: ["pending", "complete", "amount_mismatch", "refunded"], required: true },
   deliveryStatus: { values: ["pending", "dispatched", "delivered"], required: false },
 };
 

@@ -1,5 +1,6 @@
 import prisma from "@/libs/prismadb";
-import { Product, Review, User } from "@prisma/client";
+import { Product, Review } from "@prisma/client";
+import { PublicUser, publicUserSelect } from "@/types";
 
 interface Params {
   category: string | null;
@@ -9,7 +10,7 @@ interface Params {
 
 export interface ExtendedProduct extends Product {
   reviews: (Review & {
-    user: User;
+    user: PublicUser;
   })[];
 }
 
@@ -43,7 +44,7 @@ export default async function getProducts({ category, searchTerm }: Params ){
       include: {
         reviews: {
           include: {
-            user: true,
+            user: { select: publicUserSelect },
           },
           orderBy: {
             createdData: 'desc', 

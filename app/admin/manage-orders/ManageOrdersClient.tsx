@@ -5,7 +5,8 @@ import Heading from "@/app/components/Heading";
 import Status from "@/app/components/Status";
 import FormatPrices from "@/utils/FormatPrices";
 import { GridColDef, DataGrid } from "@mui/x-data-grid";
-import { Order, User } from "@prisma/client";
+import { Order } from "@prisma/client";
+import { AdminUser } from "@/types";
 import axios from "axios";
 import moment from "moment";
 import { useRouter } from "next/navigation";
@@ -20,7 +21,7 @@ interface ManageOrdersClientProps{
 }
 
 type ExtendedOrder = Order & {
-    user : User
+    user : AdminUser
 }
 
 type OrderRow = {

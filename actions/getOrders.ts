@@ -1,19 +1,14 @@
 import prisma from "@/libs/prismadb";
+import { adminUserSelect } from "@/types";
 
 export default async function getOrders(){
     try{
-        const orders = await prisma.order.findMany({
-            include:{
-                user: true
-            },
-            orderBy:{
-                createDate: 'desc'
-            }
+        return await prisma.order.findMany({
+            include: { user: { select: adminUserSelect } },
+            orderBy: { createDate: 'desc' }
         });
-
-        return orders ?? [];
     }catch(error){
-        console.log(error);
+        console.error("[getOrders]", error);
         return [];
     }
 }

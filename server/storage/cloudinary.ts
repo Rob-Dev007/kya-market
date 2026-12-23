@@ -1,14 +1,16 @@
 import "server-only";
 import { v2 as cloudinary } from "cloudinary";
+import { env } from "@/server/env";
 
 let configured = false;
 
 function getCloudinary() {
   if (!configured) {
+    const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_KEY_SECRET } = env();
     cloudinary.config({
-      cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-      api_key: process.env.CLOUDINARY_API_KEY,
-      api_secret: process.env.CLOUDINARY_KEY_SECRET,
+      cloud_name: CLOUDINARY_CLOUD_NAME,
+      api_key: CLOUDINARY_API_KEY,
+      api_secret: CLOUDINARY_KEY_SECRET,
       secure: true,
     });
     configured = true;

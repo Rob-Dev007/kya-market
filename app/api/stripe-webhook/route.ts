@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { getStripe } from "@/server/payments/stripe";
 import { jsonError, prismaErrorCode } from "@/server/http";
+import { env } from "@/server/env";
 
 type EventHandler = (event: Stripe.Event) => Promise<void>;
 
@@ -99,8 +100,8 @@ const handlers: Partial<Record<Stripe.Event.Type, EventHandler>> = {
 
 export async function POST(req: Request) {
   const signature = req.headers.get("stripe-signature");
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!signature || !secret) return jsonError("Firma ausente", 400);
+  if (!signature) return jsonError("Firma ausente", 400);
+  const secret = env().STRIPE_WEBHOOK_SECRET;
 
   let event: Stripe.Event;
   try {

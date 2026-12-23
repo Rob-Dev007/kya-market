@@ -1,14 +1,13 @@
 import "server-only";
 import Stripe from "stripe";
+import { env } from "@/server/env";
 
 let client: Stripe | undefined;
 
-/** Cliente de Stripe perezoso: no falla en build si falta la variable de entorno. */
+/** Cliente de Stripe perezoso: se crea en el primer uso, no al importar el módulo. */
 export function getStripe(): Stripe {
   if (!client) {
-    const key = process.env.STRIPE_SECRET_KEY;
-    if (!key) throw new Error("STRIPE_SECRET_KEY no está configurada");
-    client = new Stripe(key, { apiVersion: "2025-02-24.acacia" });
+    client = new Stripe(env().STRIPE_SECRET_KEY, { apiVersion: "2025-02-24.acacia" });
   }
   return client;
 }

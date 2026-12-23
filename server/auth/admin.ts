@@ -4,12 +4,19 @@ import "server-only";
  * cuyo email haya sido VERIFICADO por el proveedor (Google), nunca a
  * cuentas creadas con email/contraseña, porque esas no verifican nada.
  */
-const ADMIN_EMAILS = new Set(
-  (process.env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean)
-);
+import { env } from "@/server/env";
+
+let adminEmails: Set<string> | undefined;
+
+function getAdminEmails(): Set<string> {
+  adminEmails ??= new Set(
+    env()
+      .ADMIN_EMAILS.split(",")
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean)
+  );
+  return adminEmails;
+}
 
 export const isAdminEmail = (email: string | null | undefined): boolean =>
-  !!email && ADMIN_EMAILS.has(email.trim().toLowerCase());
+  !!email && getAdminEmails().has(email.trim().toLowerCase());

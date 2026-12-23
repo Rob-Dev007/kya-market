@@ -20,6 +20,8 @@
     "@stripe/react-stripe-js": "^3.4.0",
     "@stripe/stripe-js": "^6.0.0",
     "@types/bcrypt": "^5.0.2",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "bcrypt": "^5.1.1",
     "chart.js": "^4.4.9",
     "cloudinary": "^2.9.0",

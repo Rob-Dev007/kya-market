@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 import { getStripe } from "@/server/payments/stripe";
 import { jsonError, prismaErrorCode } from "@/server/http";
 import { env } from "@/server/env";
+import { fulfillPaidOrder, markOrderRefunded } from "@/features/orders/fulfillment";
 
 type EventHandler = (event: Stripe.Event) => Promise<void>;
 
@@ -45,14 +46,29 @@ async function handlePaymentSucceeded(event: Stripe.Event) {
       }
     : undefined;
 
+  const result = await fulfillPaidOrder(order.id, address);
+  if (result.status !== "out-of-stock") return;
+
+  // Se cobró pero otro comprador se llevó las últimas unidades. Primero se
+  // reembolsa y luego se marca: si marcar falla, el reintento de Stripe
+  // vuelve aquí y la clave de idempotencia evita un segundo reembolso.
+  console.warn("[stripe-webhook] Sin stock al confirmar el pago: se reembolsa", {
+    orderId: order.id,
+    skus: result.skus,
+  });
+  await refundOnce(intent.id);
+  await markOrderRefunded(order.id);
+}
+
+async function refundOnce(paymentIntentId: string) {
   try {
-    // Transición condicional: solo una orden PENDING pasa a PAID.
-    await prisma.order.update({
-      where: { id: order.id, status: "PENDING" },
-      data: { status: "PAID", ...(address && { address }) },
-    });
+    await getStripe().refunds.create(
+      { payment_intent: paymentIntentId, reason: "requested_by_customer" },
+      { idempotencyKey: `refund-out-of-stock-${paymentIntentId}` }
+    );
   } catch (error) {
-    if (prismaErrorCode(error) === "P2025") return; // ya estaba procesada
+    // Ya reembolsado (p. ej. reintento pasadas 24 h, cuando la clave caduca): no es un error.
+    if ((error as { code?: string }).code === "charge_already_refunded") return;
     throw error;
   }
 }

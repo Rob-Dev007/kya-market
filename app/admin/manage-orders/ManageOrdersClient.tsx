@@ -3,7 +3,7 @@
 import ActionsBtn from "@/app/components/ActionsBtn";
 import Heading from "@/app/components/Heading";
 import { DeliveryStatusBadge, PaymentStatusBadge } from "@/app/components/orders/StatusBadges";
-import FormatPrices from "@/utils/FormatPrices";
+import { formatCents } from "@/shared/money";
 import { GridColDef, DataGrid } from "@mui/x-data-grid";
 import type { DeliveryStatus, Order, OrderStatus } from "@prisma/client";
 import { AdminUser } from "@/types";
@@ -43,7 +43,7 @@ const ManageOrdersClient = ({ orders }: ManageOrdersClientProps) =>{
             return({
                 id: order.id,
                 customer : order.user.name,
-                amount : FormatPrices(order.amount /100),
+                amount : formatCents(order.amount),
                 paymentStatus : order.status,
                 date: moment(order.createDate).fromNow(),
                 deliveryStatus: order.deliveryStatus ?? 'PENDING'

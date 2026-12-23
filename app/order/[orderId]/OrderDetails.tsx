@@ -2,7 +2,7 @@
 
 import Heading from "@/app/components/Heading";
 import { DeliveryStatusBadge, PaymentStatusBadge } from "@/app/components/orders/StatusBadges";
-import FormatPrices from "@/utils/FormatPrices";
+import { formatCents } from "@/shared/money";
 import { Order } from "@prisma/client";
 import moment from "moment";
 
@@ -20,7 +20,7 @@ const OrderDetail = ({ order }: OrderDetailProps)=>{
                 <Heading title="Detalles del producto"/>
             </div>
             <div>Order Id: { order.id }</div>
-            <div>Total Importe: <span className="font-bold">{ FormatPrices(order.amount / 100) }</span></div>
+            <div>Total Importe: <span className="font-bold">{ formatCents(order.amount) }</span></div>
             <div className="">
                 <div>Estado de pago: </div>
                 <div className="flex gap-2 items-center">

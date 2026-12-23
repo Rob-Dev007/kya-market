@@ -1,7 +1,8 @@
 import "server-only";
 import type Stripe from "stripe";
 import prisma from "@/server/db";
-import { getStripe, STRIPE_MIN_AMOUNT_CENTS, toCents } from "@/server/payments/stripe";
+import { getStripe, STRIPE_MIN_AMOUNT_CENTS } from "@/server/payments/stripe";
+import { toCents } from "@/shared/money";
 import type { CartProduct } from "@/features/cart/types";
 import type { CartItemInput } from "./schemas";
 

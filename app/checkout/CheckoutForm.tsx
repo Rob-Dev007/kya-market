@@ -31,7 +31,7 @@ const CheckoutForm = ({ clientSecret, handlePaymentSuccess }: CheckoutFormProps)
         }
 
         handlePaymentSuccess(false);
-    }, [stripe, clientSecret])
+    }, [stripe, clientSecret, handlePaymentSuccess])
 
     const handleSubmit = async(e: React.FormEvent)=>{
         e.preventDefault();

@@ -2,7 +2,7 @@ import "server-only";
 import type Stripe from "stripe";
 import prisma from "@/server/db";
 import { getStripe, STRIPE_MIN_AMOUNT_CENTS } from "@/server/payments/stripe";
-import type { CartProduct } from "@/features/cart/types";
+import type { productCartType } from "@prisma/client";
 import type { CartItemInput } from "./schemas";
 import { productPriceCents } from "@/features/catalog/price";
 
@@ -20,13 +20,13 @@ export class CheckoutError extends Error {}
  * Reconstruye el carrito a partir de la base de datos.
  * Los precios, nombres e imágenes del cliente se ignoran por completo.
  */
-export async function buildOrderLines(items: CartItemInput[]): Promise<{ lines: CartProduct[]; amount: number }> {
+export async function buildOrderLines(items: CartItemInput[]): Promise<{ lines: productCartType[]; amount: number }> {
   const ids = [...new Set(items.map((item) => item.id))];
   const products = await prisma.product.findMany({ where: { id: { in: ids } } });
   const byId = new Map(products.map((product) => [product.id, product]));
 
   let amount = 0;
-  const lines: CartProduct[] = items.map((item) => {
+  const lines: productCartType[] = items.map((item) => {
     const product = byId.get(item.id);
     if (!product) throw new CheckoutError(`El producto ${item.id} ya no existe`);
     if (!product.inStock) throw new CheckoutError(`"${product.name}" está agotado`);
@@ -44,7 +44,7 @@ export async function buildOrderLines(items: CartItemInput[]): Promise<{ lines: 
       brand: product.brand,
       selectedImg,
       quantity: item.quantity,
-      price: product.price,
+      price: product.price, // snapshot legacy en dólares: lo reemplaza Order.items
     };
   });
 

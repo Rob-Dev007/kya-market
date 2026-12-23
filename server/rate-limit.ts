@@ -24,15 +24,29 @@ const toMs = (duration: Duration): number => {
  * Ventana fija en memoria. SOLO para desarrollo: en serverless cada
  * instancia tiene su propio contador, así que no protege en producción.
  */
+/** Tope de claves del limitador en memoria: evita que crezca sin límite. */
+export const MEMORY_LIMITER_MAX_KEYS = 10_000;
+
 export function createMemoryLimiter(max: number, window: Duration, now: () => number = Date.now): Limiter {
   const windowMs = toMs(window);
   const hits = new Map<string, { count: number; reset: number }>();
 
+  /** Borra las ventanas vencidas y, si aún se supera el tope, las más antiguas (orden de inserción). */
+  const prune = (t: number) => {
+    for (const [key, entry] of hits) if (entry.reset <= t) hits.delete(key);
+    for (const key of hits.keys()) {
+      if (hits.size < MEMORY_LIMITER_MAX_KEYS) break;
+      hits.delete(key);
+    }
+  };
+
   return {
     async limit(key) {
       const t = now();
+      if (hits.size >= MEMORY_LIMITER_MAX_KEYS) prune(t);
       let entry = hits.get(key);
       if (!entry || entry.reset <= t) {
+        hits.delete(key); // reinsertar al final mantiene el orden por antigüedad
         entry = { count: 0, reset: t + windowMs };
         hits.set(key, entry);
       }

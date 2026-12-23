@@ -1,13 +1,13 @@
 'use client';
 
-import { ImageType } from "@/app/admin/add-products/addProductsForm";
+import type { ImageType, VariantDraft } from "@/app/admin/add-products/addProductsForm";
 import { useState, useCallback } from "react"
 import SelectImage from "./SelectImage";
 import Button from "../button";
 
 interface SelectColorProps{
     item: ImageType,
-    addImageToState: (value: ImageType)=> void,
+    addImageToState: (value: VariantDraft)=> void,
     removeImageFromState: (value: ImageType)=> void,
     isProductCreated: boolean
 }
@@ -16,6 +16,7 @@ const SelectColor = ({ item, addImageToState, removeImageFromState, isProductCre
 
     const [ isSelected, setIsSelected ] = useState(false);
     const [ file, setFile ] = useState<File | null>(null);
+    const [ stock, setStock ] = useState(0);
 
     // Reinicio al crear el producto: se ajusta el estado durante el render cuando cambia
     // la prop (patrón recomendado por React), en lugar de un efecto con setState.
@@ -25,13 +26,20 @@ const SelectColor = ({ item, addImageToState, removeImageFromState, isProductCre
         if(isProductCreated){
             setIsSelected(false);
             setFile(null);
+            setStock(0);
         }
     }
 
     const handleFileChange = useCallback((value: File)=>{
         setFile(value);
-        addImageToState({...item, image: value});
-    },[addImageToState, item])
+        addImageToState({...item, image: value, stock});
+    },[addImageToState, item, stock])
+
+    const handleStockChange = (e: React.ChangeEvent<HTMLInputElement>)=>{
+        const value = Math.max(0, Math.min(100_000, Math.trunc(Number(e.target.value)) || 0));
+        setStock(value);
+        if(file) addImageToState({...item, image: file, stock: value});
+    }
 
     const handleCheck = useCallback((e: React.ChangeEvent<HTMLInputElement>)=>{
         setIsSelected(e.target.checked);
@@ -58,7 +66,11 @@ const SelectColor = ({ item, addImageToState, removeImageFromState, isProductCre
                 )}
                 { file && (
                 <div className="flex flex-row items-center justify-between gap-2 text-sm col-span-2">
-                    <p>{ file?.name }</p>
+                    <p className="truncate">{ file?.name }</p>
+                    <label className="flex items-center gap-1">
+                        Stock
+                        <input type="number" min={ 0 } max={ 100000 } step={ 1 } value={ stock } onChange={ handleStockChange } className="w-20 border rounded px-1 py-0.5"/>
+                    </label>
                     <div className="w-[80px]">
                         <Button label="Cancelar" small outline onclick={()=>{ setFile(null); removeImageFromState(item)}}/>
                     </div>

@@ -9,18 +9,39 @@ import { deleteImagesByUrl } from "@/server/storage/cloudinary";
 import { objectIdSchema } from "@/shared/validation";
 import { createProductSchema, updateStockSchema } from "./schemas";
 import { toCents } from "@/shared/money";
+import { buildSku } from "./variants";
 
 function revalidateCatalog() {
   revalidatePath("/");
   revalidatePath("/admin/manage-products");
 }
 
-export const createProduct = adminAction(createProductSchema, async ({ price, ...input }) => {
-  const product = await prisma.product.create({
-    // El formulario envía dólares; se guarda en centavos y también el legacy (rollback).
-    data: { ...input, priceCents: toCents(price), price },
-    select: { id: true },
-  });
+export const createProduct = adminAction(createProductSchema, async ({ price, variants, ...input }) => {
+  // El SKU incluye el id del producto, así que las variantes se crean después,
+  // en la misma transacción: o queda el producto con todas sus variantes o nada.
+  const product = await prisma
+    .$transaction(async (tx) => {
+      const created = await tx.product.create({
+        data: {
+          ...input,
+          // El formulario envía dólares; se guarda en centavos y también el legacy (rollback).
+          priceCents: toCents(price),
+          price,
+          images: variants.map(({ color, colorCode, image }) => ({ color, colorCode, image })),
+          inStock: variants.some((variant) => variant.stock > 0),
+        },
+        select: { id: true },
+      });
+      await tx.productVariant.createMany({
+        data: variants.map((variant) => ({ ...variant, productId: created.id, sku: buildSku(created.id, variant.color) })),
+      });
+      return created;
+    })
+    .catch((error: unknown) => {
+      // "Azul Marino" y "Azul-Marino" generan el mismo SKU.
+      if (prismaErrorCode(error) === "P2002") throw new ActionError("Dos colores generan el mismo SKU");
+      throw error;
+    });
   revalidateCatalog();
   return product;
 });

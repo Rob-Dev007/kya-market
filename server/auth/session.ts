@@ -1,11 +1,11 @@
 import "server-only";
 
-import { authOptions } from "@/pages/api/auth/[...nextauth]";
+import { getAuthOptions } from "@/server/auth/options";
 import { getServerSession } from "next-auth";
 import  prisma from "@/server/db";
 
 export async function getSession(){
-    return await getServerSession(authOptions);
+    return await getServerSession(getAuthOptions());
 }
 
 export async function getCurrentUser(){

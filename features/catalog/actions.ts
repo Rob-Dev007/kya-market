@@ -7,9 +7,10 @@ import { ActionError, adminAction } from "@/server/actions";
 import { prismaErrorCode } from "@/server/http";
 import { deleteImagesByUrl } from "@/server/storage/cloudinary";
 import { objectIdSchema } from "@/shared/validation";
-import { createProductSchema, updateStockSchema } from "./schemas";
+import { createProductSchema, setVariantStockSchema } from "./schemas";
 import { toCents } from "@/shared/money";
 import { buildSku } from "./variants";
+import { syncProductInStock } from "./stock";
 
 function revalidateCatalog() {
   revalidatePath("/");
@@ -46,15 +47,23 @@ export const createProduct = adminAction(createProductSchema, async ({ price, va
   return product;
 });
 
-export const setProductStock = adminAction(updateStockSchema, async ({ id, inStock }) => {
+/** Fija el stock de un color. El inStock legacy del producto se recalcula en la misma transacción. */
+export const setVariantStock = adminAction(setVariantStockSchema, async ({ variantId, stock }) => {
   try {
-    await prisma.product.update({ where: { id }, data: { inStock } });
+    await prisma.$transaction(async (tx) => {
+      const variant = await tx.productVariant.update({
+        where: { id: variantId },
+        data: { stock },
+        select: { productId: true },
+      });
+      await syncProductInStock(tx, [variant.productId]);
+    });
   } catch (error) {
-    if (prismaErrorCode(error) === "P2025") throw new ActionError("Producto no encontrado");
+    if (prismaErrorCode(error) === "P2025") throw new ActionError("Variante no encontrada");
     throw error;
   }
   revalidateCatalog();
-  return { id, inStock };
+  return { variantId, stock };
 });
 
 export const deleteProduct = adminAction(z.object({ id: objectIdSchema }), async ({ id }) => {

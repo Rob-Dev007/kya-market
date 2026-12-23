@@ -31,9 +31,9 @@ export const createProductSchema = z.object({
     }),
 });
 
-export const updateStockSchema = z.object({
-  id: objectIdSchema,
-  inStock: z.boolean(),
+export const setVariantStockSchema = z.object({
+  variantId: objectIdSchema,
+  stock: stockSchema,
 });
 
 export type CreateProductInput = z.infer<typeof createProductSchema>;

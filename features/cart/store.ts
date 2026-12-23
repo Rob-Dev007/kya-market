@@ -1,5 +1,5 @@
 import { cartReducer, EMPTY_CART, type CartAction, type CartState } from "./reducer";
-import type { CartProduct } from "./types";
+import { isCartProduct } from "./types";
 
 /**
  * Store externo del carrito, persistido en localStorage y consumido con
@@ -23,12 +23,25 @@ function readJson<T>(key: string): T | null {
 }
 
 function load(): CartState {
-  const items = readJson<CartProduct[]>(ITEMS_KEY);
-  const paymentIntent = readJson<string>(PAYMENT_INTENT_KEY);
-  return {
-    items: Array.isArray(items) ? items : [],
-    paymentIntent: typeof paymentIntent === "string" ? paymentIntent : null,
+  const stored = readJson<unknown>(ITEMS_KEY);
+  const paymentIntent = readJson<unknown>(PAYMENT_INTENT_KEY);
+
+  // Se descartan los elementos inválidos y los ids duplicados en lugar de confiar en la forma.
+  const seen = new Set<string>();
+  const items = (Array.isArray(stored) ? stored : []).filter((item) => {
+    if (!isCartProduct(item) || seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+
+  const state: CartState = {
+    items,
+    paymentIntent: typeof paymentIntent === "string" && paymentIntent.startsWith("pi_") ? paymentIntent : null,
   };
+
+  // Si hubo que limpiar algo, se reescribe el storage ya saneado.
+  if (Array.isArray(stored) && stored.length !== items.length) persist(state);
+  return state;
 }
 
 function persist(next: CartState) {

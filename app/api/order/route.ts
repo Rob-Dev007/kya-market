@@ -1,27 +1,29 @@
-import { getCurrentUser } from "@/actions/getCurrentUser";
+import prisma from "@/libs/prismadb";
 import { NextResponse } from "next/server";
-import prisma from "@/libs/prismadb"
+import { requireAdmin } from "@/libs/guards";
+import { jsonError, parseBody } from "@/libs/api";
+import { updateDeliverySchema } from "@/libs/validation";
 
-export async function PUT(req: Request){
-    const currentUser = await getCurrentUser();
+export async function PUT(req: Request) {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
 
-    if(!currentUser) return NextResponse.error();
+  const body = await parseBody(req, updateDeliverySchema);
+  if (body.error) return body.error;
+  const { id, deliveryStatus } = body.data;
 
-    if(currentUser.role !== 'ADMIN'){
-        return NextResponse.error();
-    }
+  const order = await prisma.order.findUnique({ where: { id }, select: { status: true } });
+  if (!order) return jsonError("Orden no encontrada", 404);
 
-    const body = await req.json();
+  // No se despacha ni entrega una orden que no se ha pagado.
+  if (deliveryStatus !== "pending" && order.status !== "complete") {
+    return jsonError("La orden aún no está pagada", 409);
+  }
 
-    const { id, deliveryStatus } = body;
+  const updated = await prisma.order.update({
+    where: { id },
+    data: { deliveryStatus },
+  });
 
-    const order = await prisma.order.update({
-        where: { id: id },
-        data: { deliveryStatus }
-
-    })
-
-
-    return NextResponse.json(order);
-
+  return NextResponse.json(updated);
 }

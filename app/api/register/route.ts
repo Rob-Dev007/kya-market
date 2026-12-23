@@ -1,46 +1,43 @@
 import bcrypt from "bcrypt";
 import prisma from "@/libs/prismadb";
 import { NextResponse } from "next/server";
+import { jsonError, parseBody, prismaErrorCode } from "@/libs/api";
+import { registerSchema } from "@/libs/validation";
 
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').split(',');
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "")
+  .split(",")
+  .map((email) => email.trim().toLowerCase())
+  .filter(Boolean);
 
-export async function POST(req: Request){
+export async function POST(req: Request) {
+  const body = await parseBody(req, registerSchema);
+  if (body.error) return body.error;
+  const { name, email, password } = body.data; // email ya normalizado a minúsculas
 
-    try {
-        const body = await req.json();
+  try {
+    const existing = await prisma.user.findFirst({
+      where: { email: { equals: email, mode: "insensitive" } },
+      select: { id: true },
+    });
+    if (existing) return jsonError("El usuario ya está registrado", 409);
 
-        const { name, email, password } = body;
+    const hashedPassword = await bcrypt.hash(password, 12);
 
-        const existUser = await prisma.user.findUnique({
-            where: { email },
-        });
-      
-        if (existUser) {
-            return new NextResponse(
-              JSON.stringify({ error: "El usuario ya está registrado" }),
-              { status: 409 } // Código HTTP 409: Conflicto
-            );
-        }
+    const user = await prisma.user.create({
+      data: {
+        name,
+        email,
+        hashedPassword,
+        role: ADMIN_EMAILS.includes(email) ? "ADMIN" : "USER",
+      },
+      // Nunca devolver hashedPassword ni datos internos.
+      select: { id: true, name: true, email: true },
+    });
 
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        const isAdmin = ADMIN_EMAILS.includes(email);
-          
-        const user = await prisma.user.create({
-            data:{
-                name, 
-                email, 
-                hashedPassword,
-                role: isAdmin ? 'ADMIN' : 'USER'
-            }
-        })
-
-    return NextResponse.json(user);
-    } catch (error) {
-        console.error(error);
-        return new NextResponse(
-            JSON.stringify({ error: "Error al registrar usuario" }),
-            { status: 500 }
-        );
-    }
+    return NextResponse.json(user, { status: 201 });
+  } catch (error) {
+    if (prismaErrorCode(error) === "P2002") return jsonError("El usuario ya está registrado", 409);
+    console.error("[register]", error);
+    return jsonError("Error al registrar usuario", 500);
+  }
 }

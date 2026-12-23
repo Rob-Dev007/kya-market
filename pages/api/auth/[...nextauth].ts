@@ -26,22 +26,24 @@ export const authOptions : AuthOptions = {
             },
             async authorize(credentials){
                 if(!credentials?.email || !credentials.password){
-                    throw new Error('Email o password incorrectos');
+                    throw new Error('Credenciales inválidas');
                 }
-            const user = await prisma.user.findUnique({
+            // Búsqueda insensible a mayúsculas: el registro guarda emails en minúsculas,
+            // pero hay cuentas antiguas guardadas tal como se escribieron.
+            const user = await prisma.user.findFirst({
                 where : {
-                    email : credentials.email
+                    email : { equals: credentials.email.trim(), mode: 'insensitive' }
                 }
-            }) 
+            })
             if(!user || !user?.hashedPassword){
-                throw new Error('Usuario no autenticado');
+                throw new Error('Credenciales inválidas');
             }
             const correctPassword = await bcrypt.compare(
                 credentials.password,
                 user.hashedPassword
             )
             if(!correctPassword){
-                throw new Error('Contraseña incorrecta');
+                throw new Error('Credenciales inválidas');
             }
             return user;
             }

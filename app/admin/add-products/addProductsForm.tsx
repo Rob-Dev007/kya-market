@@ -66,7 +66,7 @@ const AddProductsForm = ()=>{
             setImages(null);
             setIsProductCreated(false);
         
-    },[isProductCreated])
+    },[isProductCreated, reset])
 
     const onSubmit: SubmitHandler<FieldValues> = async(data) =>{
         //uploaded images to Cloudinary

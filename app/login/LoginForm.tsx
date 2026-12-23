@@ -35,7 +35,7 @@ const LoginForm = ({ currentUser, redirectTo }: LoginFormProps)=>{
             router.push(redirectTo)
             router.refresh()
         }
-    }, [])
+    }, [currentUser, redirectTo, router])
 
     const onSubmit: SubmitHandler<FieldValues> = (data)=>{
         setIsLoading(true);

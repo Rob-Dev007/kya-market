@@ -1,4 +1,6 @@
-import NextAuth from "next-auth";
+// Import de solo efecto: convierte el archivo en módulo para que `declare module` aumente los tipos.
+import "next-auth";
+import "next-auth/jwt";
 
 declare module "next-auth" {
   interface Session {

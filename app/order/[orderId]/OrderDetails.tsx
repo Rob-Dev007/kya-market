@@ -1,13 +1,12 @@
 'use client';
 
 import Heading from "@/app/components/Heading";
-import Status from "@/app/components/Status";
+import { DeliveryStatusBadge, PaymentStatusBadge } from "@/app/components/orders/StatusBadges";
 import FormatPrices from "@/utils/FormatPrices";
 import { Order } from "@prisma/client";
 import moment from "moment";
-import { MdAccessTimeFilled, MdDeliveryDining, MdDone } from "react-icons/md";
-import OrderItem from "./OrderItem";
 
+import OrderItem from "./OrderItem";
 
 interface OrderDetailProps{
     order : Order 
@@ -25,12 +24,10 @@ const OrderDetail = ({ order }: OrderDetailProps)=>{
             <div className="">
                 <div>Estado de pago: </div>
                 <div className="flex gap-2 items-center">
-                    { order.status === 'pending' ? (<Status text="Pendiente" icon={ MdAccessTimeFilled } bg="bg-slate-200" color="text-slate-700"/>) : order.status === 'complete' ? (<Status text="Completado" icon={ MdDone } bg="bg-teal-200" color="text-teal-700"/>) : (<></>)}
+                    <PaymentStatusBadge status={ order.status }/>
                 </div>
                 <div className="flex items-center gap-2">
-                    { order.deliveryStatus === 'pending' ? (<Status text="Pendiente" icon={ MdAccessTimeFilled } bg="bg-slate-200" color="text-slate-700"/>) :
-                    order.deliveryStatus === 'despatched' ? (<Status text="Despachado" icon={ MdDeliveryDining } bg="bg-purple-200" color="text-purple-700"/>) :
-                    order.deliveryStatus === 'delivered' ? (<Status text="Entregado" icon={ MdDone } bg="bg-green-200" color="text-green-700"/>) : (<></>)}
+                    <DeliveryStatusBadge status={ order.deliveryStatus }/>
 
                 </div>
             </div>

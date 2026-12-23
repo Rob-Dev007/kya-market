@@ -12,6 +12,7 @@ import { useState } from "react";
 import { MdCheckCircle } from "react-icons/md";
 import type { CartProduct, SelectedImg } from "@/features/cart/types";
 import { MAX_QUANTITY, MIN_QUANTITY } from "@/features/cart/reducer";
+import { isVariantAvailable, variantMaxQuantity } from "@/features/catalog/variants";
 
 
 interface ProductProps {
@@ -24,13 +25,19 @@ const Horizontal = ()=>{
 
 const ProductDetails = ({ product }: ProductProps)=>{
     const { handleAddCart, cartProducts } = UseCart();
+    // Se preselecciona el primer color con stock.
+    const initialVariant = product.variants.find(isVariantAvailable) ?? product.variants[0];
     const [ cartProduct, setCartProduct ] = useState<CartProduct>({
         id: product.id,
         name: product.name,
         description: product.description,
         category: product.category,
         brand: product.brand,
-        selectedImg: {...product.images[0]},
+        selectedImg: {
+            color: initialVariant.color,
+            colorCode: initialVariant.colorCode,
+            image: initialVariant.image,
+        },
         quantity: 1,
         priceCents: product.priceCents
     })
@@ -38,6 +45,9 @@ const ProductDetails = ({ product }: ProductProps)=>{
     const router = useRouter();
 
     // Estado derivado: se calcula al renderizar, sin un efecto que lo sincronice.
+    const selectedVariant = product.variants.find((variant)=> variant.color === cartProduct.selectedImg.color);
+    const maxQuantity = selectedVariant ? variantMaxQuantity(selectedVariant, MAX_QUANTITY) : 0;
+    const canBuy = maxQuantity >= MIN_QUANTITY;
     const isProductInCart = cartProducts?.some((item)=> item.id === product.id) ?? false;
 
     // Sin reviews, 0/0 daba NaN y el componente Rating recibía un valor inválido.
@@ -47,11 +57,14 @@ const ProductDetails = ({ product }: ProductProps)=>{
     
     // Sin useCallback: los hijos no están memoizados, así que no evitaba ningún render.
     const handleColorSelected = (value: SelectedImg)=>{
-        setCartProduct((prev)=> ({ ...prev, selectedImg: value }));
+        const variant = product.variants.find((item)=> item.color === value.color);
+        const max = variant ? variantMaxQuantity(variant, MAX_QUANTITY) : MAX_QUANTITY;
+        // La cantidad elegida no puede superar el stock del nuevo color.
+        setCartProduct((prev)=> ({ ...prev, selectedImg: value, quantity: Math.max(MIN_QUANTITY, Math.min(prev.quantity, max)) }));
     };
 
     const handleQtyIncrease = ()=>{
-        setCartProduct((prev)=> prev.quantity >= MAX_QUANTITY ? prev : { ...prev, quantity: prev.quantity + 1 });
+        setCartProduct((prev)=> prev.quantity >= maxQuantity ? prev : { ...prev, quantity: prev.quantity + 1 });
     };
 
     const handleQtyDecrease = ()=>{
@@ -78,8 +91,12 @@ const ProductDetails = ({ product }: ProductProps)=>{
                     <span className="font-semibold uppercase">Marca: </span>
                     { product.brand }
                 </div>
-                <div className={product.inStock ? 'text-teal-400' : 'text-red-400'}>
-                    { product.inStock ? 'En Stock' : 'Sin Stock'}
+                <div className={canBuy ? 'text-teal-400' : 'text-red-400'}>
+                    { !canBuy
+                        ? `Agotado en ${cartProduct.selectedImg.color}`
+                        : selectedVariant?.stock != null && selectedVariant.stock <= 5
+                            ? `¡Últimas ${selectedVariant.stock} unidades!`
+                            : 'En Stock' }
                 </div>
                 <Horizontal />
                 { isProductInCart ? 
@@ -95,7 +112,7 @@ const ProductDetails = ({ product }: ProductProps)=>{
                 
                 (<>
                     <SetColor 
-                    images={ product.images }
+                    variants={ product.variants }
                     cartProduct={ cartProduct }
                     handleColorSelected={ handleColorSelected }
                     />
@@ -107,7 +124,8 @@ const ProductDetails = ({ product }: ProductProps)=>{
                     />
                     <Horizontal />
                         <div className="max-w-[300px]">
-                            <Button label="Agregar al carrito"
+                            <Button label={ canBuy ? "Agregar al carrito" : "Agotado" }
+                            disabled={ !canBuy }
                             onclick={ ()=>handleAddCart(cartProduct) }
                         />
                         </div>

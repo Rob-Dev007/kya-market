@@ -54,9 +54,30 @@ model Product {
     priceCents      Int?
     brand           String
     category        String
+    // Legacy: se mantiene sincronizado con las variantes (true si alguna
+    // tiene stock) para el código anterior y para poder hacer rollback.
     inStock         Boolean
+    // Galería. El stock por color vive en ProductVariant.
     images          Image[]
     reviews         Review[]
+    variants        ProductVariant[]
+}
+
+// Una variante por color, con su propio stock. Colección aparte (no un tipo
+// compuesto) para poder descontar stock de forma atómica con updateMany.
+// Productos anteriores se completan con scripts/migrate-fase-2.mjs.
+model ProductVariant {
+    id          String @id @default(auto()) @map("_id") @db.ObjectId
+    productId   String @db.ObjectId
+    sku         String @unique
+    color       String
+    colorCode   String
+    image       String
+    stock       Int    @default(0)
+
+    product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+    @@unique([productId, color])
 }
 
 model Review{

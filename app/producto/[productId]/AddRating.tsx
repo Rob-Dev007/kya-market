@@ -4,8 +4,7 @@ import Heading from "@/app/components/Heading";
 import Button from "@/app/components/button";
 import Input from "@/app/components/inputs/Input";
 import { Rating } from "@mui/material";
-import axios from "axios";
-import { useRouter } from "next/navigation";
+import { createReview } from "@/features/reviews/actions";
 import { useState } from "react";
 import { FieldValues, SubmitHandler, useForm } from "react-hook-form";
 import { toast } from "react-hot-toast";
@@ -18,7 +17,6 @@ interface AddRatingProps{
 const AddRating = ({ productId }: AddRatingProps)=>{
 
     const [ isLoading, setIsLoading ] = useState(false);
-    const router = useRouter();
 
     const { register, handleSubmit, setValue, reset, formState: { errors }} = useForm<FieldValues>({
         defaultValues:{
@@ -43,19 +41,15 @@ const AddRating = ({ productId }: AddRatingProps)=>{
         }
 
         // El usuario sale de la sesión en el servidor; solo se envía lo que el usuario escribió.
-        const ratingData = { productId, rating: data.rating, comment: data.comment };
+        const result = await createReview({ productId, rating: data.rating, comment: data.comment });
+        setIsLoading(false);
 
-        axios.post('/api/rating', ratingData)
-        .then(()=>{
+        if (result.ok) {
             toast.success('Calificación enviada con éxito');
-            router.refresh();
             reset();
-        }).catch(error =>{
-            toast.error('Comentario no enviado, intentelo nuevamente');
-            console.log(error);
-        }).finally(()=>{
-            setIsLoading(false)
-        })
+        } else {
+            toast.error(result.error);
+        }
 
     }
 

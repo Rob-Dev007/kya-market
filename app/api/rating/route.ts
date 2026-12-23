@@ -1,43 +1,39 @@
-import { getCurrentUser } from "@/actions/getCurrentUser";
-import prisma from '@/libs/prismadb';
-import { Review } from "@prisma/client";
+import prisma from "@/libs/prismadb";
 import { NextResponse } from "next/server";
+import { requireUser } from "@/libs/guards";
+import { jsonError, parseBody, prismaErrorCode } from "@/libs/api";
+import { ratingSchema } from "@/libs/validation";
 
-export async function POST(req: Request){
+export async function POST(req: Request) {
+  const auth = await requireUser();
+  if (auth.error) return auth.error;
+  const userId = auth.user.id; // siempre de la sesión, nunca del body
 
-    const currentUser = await getCurrentUser();
+  const body = await parseBody(req, ratingSchema);
+  if (body.error) return body.error;
+  const { productId, rating, comment } = body.data;
 
-    if(!currentUser){
-        return NextResponse.error();
-    }
-    
-    const body = await req.json();
+  // Todas las reglas se verifican contra la base de datos, no contra lo que envía el cliente.
+  const [product, deliveredOrder] = await Promise.all([
+    prisma.product.findUnique({ where: { id: productId }, select: { id: true } }),
+    prisma.order.findFirst({
+      where: { userId, deliveryStatus: "delivered", products: { some: { id: productId } } },
+      select: { id: true },
+    }),
+  ]);
 
-    const { rating, comment, userId, product } = body;
+  if (!product) return jsonError("Producto no encontrado", 404);
+  if (!deliveredOrder) return jsonError("Solo puedes calificar productos que ya recibiste", 403);
 
-    const deliveredOrder = currentUser?.orders.some(order=>{
-        return order.products.find(item=> item.id === product.id ) && order.deliveryStatus === 'delivered';
-    })
-
-    const userReview =  product?.reviews.find((review: Review)=>{
-        return review.userId === currentUser.id;
-    })
-
-    if(userReview || !deliveredOrder){
-        return NextResponse.error();
-    }
-
+  // Sin "comprobar y luego crear": el índice único @@unique([userId, productId])
+  // decide de forma atómica, incluso con peticiones simultáneas.
+  try {
     const review = await prisma.review.create({
-        data: { 
-            userId,
-            rating,
-            comment,
-            productId : product.id,
-           
-         }
-    })
-
-    return NextResponse.json(review);
-
-
+      data: { userId, productId, rating, comment },
+    });
+    return NextResponse.json(review, { status: 201 });
+  } catch (error) {
+    if (prismaErrorCode(error) === "P2002") return jsonError("Ya calificaste este producto", 409);
+    throw error;
+  }
 }

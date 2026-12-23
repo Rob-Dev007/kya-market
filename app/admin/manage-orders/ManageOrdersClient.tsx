@@ -7,7 +7,7 @@ import FormatPrices from "@/utils/FormatPrices";
 import { GridColDef, DataGrid } from "@mui/x-data-grid";
 import { Order } from "@prisma/client";
 import { AdminUser } from "@/types";
-import axios from "axios";
+import { updateDeliveryStatus } from "@/features/orders/actions";
 import moment from "moment";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
@@ -52,30 +52,16 @@ const ManageOrdersClient = ({ orders }: ManageOrdersClientProps) =>{
         })
     } 
 
-    const handleDispatch = useCallback((id: string)=>{
-        axios.put('/api/order', {
-            id,
-            deliveryStatus : 'dispatched'
-        }).then(()=>{
-            toast.success('Orden despachada');
-            router.refresh();
-        }).catch(error=>{
-            toast.error('Algo salió mal, intente mas tarde');
-            console.log(error);
-        })
+    const handleDispatch = useCallback(async (id: string)=>{
+        const result = await updateDeliveryStatus({ id, deliveryStatus: 'dispatched' });
+        if (result.ok) toast.success('Orden despachada');
+        else toast.error(result.error);
     }, [])
 
-    const handleDeliver = useCallback((id: string)=>{
-        axios.put('/api/order',{
-            id,
-            deliveryStatus: 'delivered'
-        }).then(()=>{
-            toast.success('Orden entregada');
-            router.refresh();
-        }).catch(error=>{
-            toast.error('Algo salió mal, intente mas tarde');
-            console.log(error);
-        })
+    const handleDeliver = useCallback(async (id: string)=>{
+        const result = await updateDeliveryStatus({ id, deliveryStatus: 'delivered' });
+        if (result.ok) toast.success('Orden entregada');
+        else toast.error(result.error);
     },[])
 
     const columns : GridColDef[] =[

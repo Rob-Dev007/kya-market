@@ -47,9 +47,10 @@ const ProductDetails = ({ product }: ProductProps)=>{
     // Estado derivado: se calcula al renderizar, sin un efecto que lo sincronice.
     const isProductInCart = cartProducts?.some((item)=> item.id === product.id) ?? false;
 
-    const productRating = 
-        product.reviews.reduce((acc,item)=>
-            item.rating + acc, 0)/product.reviews.length
+    // Sin reviews, 0/0 daba NaN y el componente Rating recibía un valor inválido.
+    const productRating = product.reviews.length > 0
+        ? product.reviews.reduce((acc, item)=> item.rating + acc, 0) / product.reviews.length
+        : 0
     
     // Sin useCallback: los hijos no están memoizados, así que no evitaba ningún render.
     const handleColorSelected = (value: SelectedImg)=>{

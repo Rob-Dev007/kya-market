@@ -1,46 +1,48 @@
 import "server-only";
-
-import { getAuthOptions } from "@/server/auth/options";
+import { cache } from "react";
 import { getServerSession } from "next-auth";
-import  prisma from "@/server/db";
+import prisma from "@/server/db";
+import { getAuthOptions } from "@/server/auth/options";
 
-export async function getSession(){
-    return await getServerSession(getAuthOptions());
+export async function getSession() {
+  return getServerSession(getAuthOptions());
 }
 
-export async function getCurrentUser(){
-    try {
-        const session = await getSession();
+/**
+ * Usuario de la sesión actual, con solo los campos necesarios.
+ * `cache` lo deduplica por petición: Navbar, página y guards comparten
+ * una sola consulta. No carga órdenes; para eso hay consultas específicas.
+ */
+export const getCurrentUser = cache(async () => {
+  try {
+    const session = await getSession();
+    if (!session?.user?.email) return null;
 
-        if(!session?.user?.email){
-            return null;
-        }
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        image: true,
+        role: true,
+        createdAt: true,
+        updateAt: true,
+        emailVerified: true,
+      },
+    });
+    if (!user) return null;
 
-        const currentUser = await prisma.user.findUnique({
-            where: {
-                email: session?.user?.email,
-            },
-            include:{
-                orders: true
-            },
-        });
+    return {
+      ...user,
+      createdAt: user.createdAt.toISOString(),
+      updateAt: user.updateAt.toISOString(),
+      emailVerified: user.emailVerified?.toISOString() ?? null,
+    };
+  } catch (error) {
+    console.error("[getCurrentUser]", error);
+    return null;
+  }
+});
 
-        if(!currentUser){
-            return null;
-        } 
-
-        return{
-            id: currentUser.id,
-            name: currentUser.name,
-            email: currentUser.email,
-            image: currentUser.image,
-            role: currentUser.role, 
-            orders: currentUser.orders,
-            createdAt: currentUser.createdAt.toISOString(),
-            updateAt: currentUser.updateAt.toISOString(),
-            emailVerified: currentUser.emailVerified?.toISOString() || null,
-        }
-    } catch (error) {
-        console.log(error);
-    }
-}
+export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/server/guards";
 import { jsonError, parseBody, prismaErrorCode } from "@/server/http";
 import { ratingSchema } from "@/features/reviews/schemas";
+import { hasReceivedProduct } from "@/features/reviews/queries";
 
 export async function POST(req: Request) {
   const auth = await requireUser();
@@ -14,16 +15,13 @@ export async function POST(req: Request) {
   const { productId, rating, comment } = body.data;
 
   // Todas las reglas se verifican contra la base de datos, no contra lo que envía el cliente.
-  const [product, deliveredOrder] = await Promise.all([
+  const [product, received] = await Promise.all([
     prisma.product.findUnique({ where: { id: productId }, select: { id: true } }),
-    prisma.order.findFirst({
-      where: { userId, deliveryStatus: "delivered", products: { some: { id: productId } } },
-      select: { id: true },
-    }),
+    hasReceivedProduct(userId, productId),
   ]);
 
   if (!product) return jsonError("Producto no encontrado", 404);
-  if (!deliveredOrder) return jsonError("Solo puedes calificar productos que ya recibiste", 403);
+  if (!received) return jsonError("Solo puedes calificar productos que ya recibiste", 403);
 
   // Sin "comprobar y luego crear": el índice único @@unique([userId, productId])
   // decide de forma atómica, incluso con peticiones simultáneas.

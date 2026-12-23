@@ -3,9 +3,7 @@
 import Heading from "@/app/components/Heading";
 import Button from "@/app/components/button";
 import Input from "@/app/components/inputs/Input";
-import { SafeUser } from "@/types";
 import { Rating } from "@mui/material";
-import { Product, Review, Order } from "@prisma/client";
 import axios from "axios";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -13,15 +11,11 @@ import { FieldValues, SubmitHandler, useForm } from "react-hook-form";
 import { toast } from "react-hot-toast";
 
 interface AddRatingProps{
-    product: Product & {
-        reviews: Review[]
-    },
-    user:(SafeUser & {
-        orders: Order[]
-    }) | null
+    productId: string
 }
 
-const AddRating = ({ product, user }: AddRatingProps)=>{
+/** Solo se renderiza si el servidor ya verificó que el usuario puede calificar. */
+const AddRating = ({ productId }: AddRatingProps)=>{
 
     const [ isLoading, setIsLoading ] = useState(false);
     const router = useRouter();
@@ -49,7 +43,7 @@ const AddRating = ({ product, user }: AddRatingProps)=>{
         }
 
         // El usuario sale de la sesión en el servidor; solo se envía lo que el usuario escribió.
-        const ratingData = { productId: product.id, rating: data.rating, comment: data.comment };
+        const ratingData = { productId, rating: data.rating, comment: data.comment };
 
         axios.post('/api/rating', ratingData)
         .then(()=>{
@@ -64,14 +58,6 @@ const AddRating = ({ product, user }: AddRatingProps)=>{
         })
 
     }
-
-    if(!user || !product ) return null;
-
-    const deliveredOrder = user?.orders.some(order => order.products.find(item=> item.id === product.id) && order.deliveryStatus === 'delivered');
-
-    const userReview = product?.reviews.find((review: Review)=> review.userId === user.id );
-
-    if(!deliveredOrder || userReview) return null;
 
     return(
         <div className="flex flex-col gap-2 max-w-[500px]">

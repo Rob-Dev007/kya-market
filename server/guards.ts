@@ -1,9 +1,7 @@
 import "server-only";
-import { getCurrentUser } from "@/server/auth/session";
+import { getCurrentUser, type CurrentUser } from "@/server/auth/session";
 import { jsonError } from "@/server/http";
 import type { NextResponse } from "next/server";
-
-type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
 
 type GuardResult = { user: CurrentUser; error?: never } | { user?: never; error: NextResponse };
 

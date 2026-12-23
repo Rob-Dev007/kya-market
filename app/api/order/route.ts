@@ -2,7 +2,7 @@ import prisma from "@/server/db";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/server/guards";
 import { jsonError, parseBody } from "@/server/http";
-import { updateDeliverySchema } from "@/server/validation";
+import { updateDeliverySchema } from "@/features/orders/schemas";
 
 export async function PUT(req: Request) {
   const auth = await requireAdmin();

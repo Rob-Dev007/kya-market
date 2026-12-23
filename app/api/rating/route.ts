@@ -2,7 +2,7 @@ import prisma from "@/server/db";
 import { NextResponse } from "next/server";
 import { requireUser } from "@/server/guards";
 import { jsonError, parseBody, prismaErrorCode } from "@/server/http";
-import { ratingSchema } from "@/server/validation";
+import { ratingSchema } from "@/features/reviews/schemas";
 
 export async function POST(req: Request) {
   const auth = await requireUser();

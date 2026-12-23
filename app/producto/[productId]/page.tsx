@@ -1,10 +1,10 @@
 import Container from "@/app/components/Container";
 import ProductDetails from "./ProductDetails";
 import ListaRating from "./ListRating";
-import getProductById from "@/actions/getProductById";
+import { getProductById } from "@/features/catalog/queries";
 import NullData from "@/app/components/NullData";
 import AddRating from "./AddRating";
-import { getCurrentUser } from "@/actions/getCurrentUser";
+import { getCurrentUser } from "@/server/auth/session";
 
 
 interface IParams{

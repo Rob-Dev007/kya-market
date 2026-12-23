@@ -3,7 +3,7 @@ export const revalidate  = 0;
 import Container from "./components/Container";
 import BannerHome from "./components/BannerHome";
 import ProductList from "./components/products/ProductsList";
-import getProducts from "@/actions/getProducts";
+import { getProducts } from "@/features/catalog/queries";
 import NullData from "./components/NullData";
 
 type Props = {

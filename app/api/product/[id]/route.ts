@@ -2,7 +2,7 @@ import prisma from "@/server/db";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/server/guards";
 import { jsonError } from "@/server/http";
-import { isObjectId } from "@/server/validation";
+import { isObjectId } from "@/shared/validation";
 import { deleteImagesByUrl } from "@/server/storage/cloudinary";
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {

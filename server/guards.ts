@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/actions/getCurrentUser";
+import { getCurrentUser } from "@/server/auth/session";
 import { jsonError } from "@/server/http";
 import type { NextResponse } from "next/server";
 

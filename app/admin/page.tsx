@@ -1,11 +1,11 @@
-import getOrders from "@/actions/getOrders";
+import { getOrders } from "@/features/orders/queries";
 import Summary from "./Summary";
-import getProducts from "@/actions/getProducts";
-import getUsers from "@/actions/getUsers";
+import { getProducts } from "@/features/catalog/queries";
+import { getUsers } from "@/features/users/queries";
 import Container from "../components/Container";
-import getGraphData from "@/actions/getGraphData";
+import { getSalesLast7Days } from "@/features/admin/queries";
 import BarGraph from "./BarGraph";
-import { getCurrentUser } from "@/actions/getCurrentUser";
+import { getCurrentUser } from "@/server/auth/session";
 import NullData from "../components/NullData";
 
 const Admin = async()=>{
@@ -21,7 +21,7 @@ const Admin = async()=>{
     getOrders(),
     getProducts({ category: null, searchTerm: '' }),
     getUsers(),
-    getGraphData(),
+    getSalesLast7Days(),
   ]);
 
   const labels = graphData.map((item) => item.day);

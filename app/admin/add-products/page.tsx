@@ -1,7 +1,7 @@
 import Container from "@/app/components/Container";
 import FormWrap from "@/app/components/FormWrap";
 import AddProductsForm from "./addProductsForm"
-import { getCurrentUser } from "@/actions/getCurrentUser";
+import { getCurrentUser } from "@/server/auth/session";
 import NullData from "@/app/components/NullData";
 
 const AddProducts = async ()=>{

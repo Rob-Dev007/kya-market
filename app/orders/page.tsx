@@ -1,9 +1,9 @@
-import { getCurrentUser } from "@/actions/getCurrentUser";
+import { getCurrentUser } from "@/server/auth/session";
 import Container from "../components/Container";
 import Heading from "../components/Heading";
 import OrderClient from "./OrderClient";
 import NullData from "../components/NullData";
-import getOrdersByUsersId from "@/actions/getOrdersByUsersId";
+import { getOrdersByUserId } from "@/features/orders/queries";
 
 const Orders = async()=>{
 
@@ -13,7 +13,7 @@ const Orders = async()=>{
         return <NullData title="Acceso denegado"/>;
     }
 
-    const orders =  await getOrdersByUsersId(currentUser.id);
+    const orders =  await getOrdersByUserId(currentUser.id);
 
     if(!orders){
         return <NullData title="Sin ordenes existentes"/>

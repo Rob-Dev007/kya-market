@@ -2,7 +2,7 @@ import Container from "../Container";
 import Link from "next/link";
 import CartCount from "./CartCount";
 import UserMenu from "./UserMenu"
-import { getCurrentUser } from "@/actions/getCurrentUser";
+import { getCurrentUser } from "@/server/auth/session";
 import Categories from "./Categories";
 import SearchBar from "./SearchBar";
 

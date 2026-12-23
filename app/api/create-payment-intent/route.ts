@@ -4,7 +4,7 @@ import type Stripe from "stripe";
 import type { productCartType } from "@/app/producto/[productId]/ProductDetails";
 import { requireUser } from "@/server/guards";
 import { jsonError, parseBody } from "@/server/http";
-import { createPaymentIntentSchema } from "@/server/validation";
+import { createPaymentIntentSchema } from "@/features/checkout/schemas";
 import { getStripe, STRIPE_MIN_AMOUNT_CENTS, toCents } from "@/server/payments/stripe";
 import type { z } from "zod";
 

@@ -1,16 +1,16 @@
 'use client';
 
-import { ExtendedProduct } from '@/actions/getProducts';
+import type { ProductWithReviews } from "@/features/catalog/types";
 import ProductCard from './ProductCard';
 
 interface ProductListProps {
-    products: ExtendedProduct[];
+    products: ProductWithReviews[];
     title?: string;
   }
   
   export default function ProductList({ products, title }: ProductListProps) {
     // Fisher-Yates shuffle
-    function shuffledArray(array: ExtendedProduct[]): ExtendedProduct[] {
+    function shuffledArray(array: ProductWithReviews[]): ProductWithReviews[] {
       const copy = [...array];
       for (let i = copy.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));

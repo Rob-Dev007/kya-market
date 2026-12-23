@@ -35,16 +35,18 @@ function defineAction<A extends Access>(access: A) {
     handler: (input: z.infer<S>, ctx: ContextFor<A>) => Promise<T>
   ) =>
     async (rawInput: z.input<S>): Promise<ActionResult<T>> => {
-      const user = await getCurrentUser();
-      if (access !== "public" && !user) return { ok: false, error: "Debes iniciar sesión" };
-      if (access === "admin" && user?.role !== "ADMIN") return { ok: false, error: "Acceso denegado" };
-
-      const parsed = schema.safeParse(rawInput);
-      if (!parsed.success) {
-        return { ok: false, error: "Datos inválidos", fieldErrors: fieldErrorsOf(parsed.error) };
-      }
-
       try {
+        // Dentro del try: si la sesión no se puede resolver (BD caída), el cliente
+        // recibe un error controlado en lugar de una promesa rechazada.
+        const user = await getCurrentUser();
+        if (access !== "public" && !user) return { ok: false, error: "Debes iniciar sesión" };
+        if (access === "admin" && user?.role !== "ADMIN") return { ok: false, error: "Acceso denegado" };
+
+        const parsed = schema.safeParse(rawInput);
+        if (!parsed.success) {
+          return { ok: false, error: "Datos inválidos", fieldErrors: fieldErrorsOf(parsed.error) };
+        }
+
         const data = await handler(parsed.data, { user } as ContextFor<A>);
         return { ok: true, data };
       } catch (error) {

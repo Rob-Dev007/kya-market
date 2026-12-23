@@ -1,59 +1,41 @@
-
 import prisma from "@/libs/prismadb";
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/actions/getCurrentUser";
+import { requireAdmin } from "@/libs/guards";
+import { jsonError, parseBody, prismaErrorCode } from "@/libs/api";
+import { createProductSchema, updateStockSchema } from "@/libs/validation";
 
-export async function POST(req: Request){
+export async function POST(req: Request) {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
 
-    const currentUser =await getCurrentUser();
+  const body = await parseBody(req, createProductSchema);
+  if (body.error) return body.error;
 
-    if(!currentUser) return NextResponse.error();
-
-    if(currentUser.role !== 'ADMIN'){
-        return NextResponse.error();
-    }
-
-    try {
-        const body = await req.json();
-
-        const { name, description, price, brand, category, inStock, images } = body;
-        const product = await prisma.product.create({
-            data:{
-                name, 
-                description,  
-                price: parseFloat(price),
-                brand, 
-                category, 
-                inStock, 
-                images
-            }
-        })
-
-    return NextResponse.json(product);
-    } catch (error) {
-        console.error(error);
-        return new NextResponse(
-            JSON.stringify({ error: "Error al registrar usuario" }),
-            { status: 500 }
-        );
-    }
+  try {
+    const product = await prisma.product.create({ data: body.data });
+    return NextResponse.json(product, { status: 201 });
+  } catch (error) {
+    console.error("[product:create]", error);
+    return jsonError("Error al crear el producto", 500);
+  }
 }
 
-export async function PUT(req: Request){
-    const currentUser = await getCurrentUser();
+export async function PUT(req: Request) {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
 
-    if(!currentUser || currentUser.role !== 'ADMIN'){
-        return NextResponse.error();
-    }
+  const body = await parseBody(req, updateStockSchema);
+  if (body.error) return body.error;
 
-    const body = await req.json();
-    const { id, inStock } = body;
-
-
+  try {
     const product = await prisma.product.update({
-        where: { id: id },
-        data : { inStock }
-    })
-
+      where: { id: body.data.id },
+      data: { inStock: body.data.inStock },
+    });
     return NextResponse.json(product);
+  } catch (error) {
+    if (prismaErrorCode(error) === "P2025") return jsonError("Producto no encontrado", 404);
+    console.error("[product:update]", error);
+    return jsonError("Error al actualizar el producto", 500);
+  }
 }

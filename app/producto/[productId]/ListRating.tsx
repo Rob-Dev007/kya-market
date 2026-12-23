@@ -3,13 +3,14 @@
 import Heading from "@/app/components/Heading";
 import moment from "moment";
 import { Avatar, Rating } from "@mui/material";
-import { Product, Review, User } from "@prisma/client";
+import { Product, Review } from "@prisma/client";
+import { PublicUser } from "@/types";
 
 
 interface ListaRatingProps {
     product: Product & {
       reviews: (Review & {
-        user: User
+        user: PublicUser
       })[]
     }
   }

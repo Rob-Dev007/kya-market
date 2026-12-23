@@ -48,7 +48,8 @@ const AddRating = ({ product, user }: AddRatingProps)=>{
             return toast.error('No hay calificación seleccionada');
         }
 
-        const ratingData = {...data, userId: user?.id, product: product};
+        // El usuario sale de la sesión en el servidor; solo se envía lo que el usuario escribió.
+        const ratingData = { productId: product.id, rating: data.rating, comment: data.comment };
 
         axios.post('/api/rating', ratingData)
         .then(()=>{

@@ -65,6 +65,9 @@ model Review{
     product Product @relation(fields: [productId], references: [id])
     user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+    // Una review por usuario y producto, garantizado por la base de datos.
+    // Antes de `prisma db push`, ejecutar: node scripts/dedupe-reviews.mjs --apply
+    @@unique([userId, productId])
 }
 
 model Order {
@@ -113,4 +116,15 @@ type Address{
 enum Role{
     USER 
     ADMIN
+}
+// Eventos de Stripe: garantiza que cada evento se procese una sola vez.
+// "processing" con lockedAt antiguo = la ejecución murió (p. ej. timeout) y puede reintentarse.
+model ProcessedEvent {
+    id          String   @id @default(auto()) @map("_id") @db.ObjectId
+    eventId     String   @unique
+    type        String
+    status      String   @default("processing") // processing | done
+    lockedAt    DateTime @default(now())
+    createdAt   DateTime @default(now())
+    processedAt DateTime?
 }

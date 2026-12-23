@@ -45,8 +45,9 @@ const CheckoutForm = ({ clientSecret, handlePaymentSuccess }: CheckoutFormProps)
             elements,
             redirect: 'if_required' 
         }).then(result=>{
-            console.log(result);
-            if(!result.error){
+            if(result.error){
+                toast.error(result.error.message ?? 'No se pudo procesar el pago');
+            } else {
                 toast.success('Pago realizado con exito');
 
                 handleClearCart();

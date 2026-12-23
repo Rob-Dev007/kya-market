@@ -1,44 +1,31 @@
-import { v2 as cloudinary } from "cloudinary";
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/libs/guards";
+import { jsonError } from "@/libs/api";
+import { uploadImage } from "@/libs/cloudinary";
 
-cloudinary.config({
-    cloud_name: process.env.CLOUDINARY_CLOUD_NAME!,
-    api_key: process.env.CLOUDINARY_API_KEY!,
-    api_secret: process.env.CLOUDINARY_KEY_SECRET!,
-})
+const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
 
-export async function POST(req: Request){
-    try{
-        const data = await req.formData();
-        const file = data.get("file") as File;
+export async function POST(req: Request) {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
 
-        if(!file){
-            return NextResponse.json({error: "Archivo no encontrado"}, {status: 400});
-        }
+  let file: FormDataEntryValue | null;
+  try {
+    file = (await req.formData()).get("file");
+  } catch {
+    return jsonError("Se esperaba multipart/form-data", 400);
+  }
 
-        const buffer = Buffer.from(await file.arrayBuffer());
+  if (!(file instanceof File)) return jsonError("Archivo no encontrado", 400);
+  if (!ALLOWED_TYPES.has(file.type)) return jsonError("Formato no permitido (jpeg, png, webp, avif)", 415);
+  if (file.size > MAX_BYTES) return jsonError("La imagen supera los 5 MB", 413);
 
-        const imageUrl:string = await new Promise((resolve, reject)=>{
-            cloudinary.uploader.upload_stream(
-                {folder: "products"},
-                (error, result)=>{
-                    if(error) return reject(error);
-                    if(!result?.secure_url){
-                        return reject(new Error("Error al subir la imágen"));
-                    }
-
-                    resolve(result.secure_url);
-                }
-            ).end(buffer);
-        })
-        return NextResponse.json({url: imageUrl});
-        }
-    catch(error){
-        console.log("Error:", error);
-        return NextResponse.json(
-            {error: "Error interno en el servidor"},
-            {status: 500}
-        )
-
-    }
+  try {
+    const url = await uploadImage(Buffer.from(await file.arrayBuffer()));
+    return NextResponse.json({ url });
+  } catch (error) {
+    console.error("[upload]", error);
+    return jsonError("Error al subir la imagen", 502);
+  }
 }

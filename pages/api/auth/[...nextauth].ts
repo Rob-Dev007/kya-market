@@ -1,7 +1,8 @@
 import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import NextAuth, { AuthOptions } from "next-auth";
 import prisma from "@/libs/prismadb";
-import GoogleProvider from "next-auth/providers/google";
+import GoogleProvider, { GoogleProfile } from "next-auth/providers/google";
+import { isAdminEmail } from "@/libs/admin";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcrypt"
 
@@ -26,22 +27,24 @@ export const authOptions : AuthOptions = {
             },
             async authorize(credentials){
                 if(!credentials?.email || !credentials.password){
-                    throw new Error('Email o password incorrectos');
+                    throw new Error('Credenciales inválidas');
                 }
-            const user = await prisma.user.findUnique({
+            // Búsqueda insensible a mayúsculas: el registro guarda emails en minúsculas,
+            // pero hay cuentas antiguas guardadas tal como se escribieron.
+            const user = await prisma.user.findFirst({
                 where : {
-                    email : credentials.email
+                    email : { equals: credentials.email.trim(), mode: 'insensitive' }
                 }
-            }) 
+            })
             if(!user || !user?.hashedPassword){
-                throw new Error('Usuario no autenticado');
+                throw new Error('Credenciales inválidas');
             }
             const correctPassword = await bcrypt.compare(
                 credentials.password,
                 user.hashedPassword
             )
             if(!correctPassword){
-                throw new Error('Contraseña incorrecta');
+                throw new Error('Credenciales inválidas');
             }
             return user;
             }
@@ -49,21 +52,19 @@ export const authOptions : AuthOptions = {
         })
     ],
     callbacks: {
-        async signIn({ user }) {
-            const adminEmails = process.env.ADMIN_EMAILS?.split(',') || [];
-        
-            if (user?.email && adminEmails.includes(user.email) && user.role !== 'ADMIN') {
-              await prisma.user.update({
-                where: { email: user.email },
-                data: { role: 'ADMIN' },
-              });
-            }
-        
-            return true;
-          },
-        async jwt({ token, user }) {
+        async jwt({ token, user, account, profile }) {
           if (user) {
             token.role = user.role;
+
+            // Única vía de promoción a ADMIN: login con Google y email verificado por Google.
+            // Las cuentas con contraseña nunca se promueven, porque nadie verificó su email.
+            const googleVerified =
+              account?.provider === 'google' && (profile as GoogleProfile | undefined)?.email_verified === true;
+
+            if (googleVerified && user.role !== 'ADMIN' && isAdminEmail(user.email)) {
+              await prisma.user.update({ where: { id: user.id }, data: { role: 'ADMIN' } });
+              token.role = 'ADMIN';
+            }
           }
           return token;
         },
@@ -74,18 +75,6 @@ export const authOptions : AuthOptions = {
           return session;
         },
     },
-    events: {
-        async createUser({ user }) {
-          const adminEmails = process.env.ADMIN_EMAILS?.split(',') || [];
-      
-          if (user?.email && adminEmails.includes(user.email)) {
-            await prisma.user.update({
-              where: { email: user.email },
-              data: { role: 'ADMIN' },
-            });
-          }
-        }
-      },
     pages:{
         signIn: '/login'
     },

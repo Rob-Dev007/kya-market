@@ -19,9 +19,6 @@ const CheckoutClient = ()=>{
     const [ clientSecret, setClientSecret ] = useState('');
     const [ paymentSuccess, setPaymentSuccess ] = useState(false);
 
-    console.log("paymentIntent", paymentIntent);
-    console.log("secretClient", clientSecret);
-
     const router = useRouter();
     
     useEffect(()=>{
@@ -30,19 +27,21 @@ const CheckoutClient = ()=>{
             setLoading(true);
             setError(false);
 
-            console.log("Tipo de paymentIntent:", typeof paymentIntent);
-
             fetch('/api/create-payment-intent',{
                 method: 'POST',
                 headers: {
                     "Content-Type": "application/json",
                 },
+                // Solo identificadores y cantidades: el servidor resuelve precios e imágenes.
                 body: JSON.stringify({
-                    items: cartProducts,
+                    items: cartProducts.map((item) => ({
+                        id: item.id,
+                        quantity: item.quantity,
+                        selectedImg: { color: item.selectedImg.color },
+                    })),
                     payment_intent_id: paymentIntent
                 })
             }).then(async (res)=>{
-                console.log(res)
                 setLoading(false);
                 if(res.status === 401){
                     return router.push('/login');
@@ -50,12 +49,12 @@ const CheckoutClient = ()=>{
 
                 if (!res.ok) {
                     const errorData = await res.json();
-                    throw new Error(errorData.message || "Error desconocido");
+                    throw new Error(errorData.error || "Error desconocido");
                 }
 
                 return res.json()
             }).then((data)=>{ 
-                console.log(data)
+                if (!data) return; // redirigido a /login
 
                 if (!data.paymentIntent) {
                     throw new Error("paymentIntent no definido en la respuesta");
@@ -65,7 +64,6 @@ const CheckoutClient = ()=>{
                 handleSetPaymentIntent(data.paymentIntent.id);
             }).catch((error)=>{
                 setError(true);
-                console.log(error);
                 toast.error(`Ocurrió un error : ${error.message}`);
             })
         }

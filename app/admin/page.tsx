@@ -10,17 +10,19 @@ import NullData from "../components/NullData";
 
 const Admin = async()=>{
 
-  const orders = await getOrders() ?? [];
-  const products = await getProducts({ category: null, searchTerm: '' });
-  const users = await getUsers();
-  const graphData = await getGraphData();
+  // Primero se autoriza; solo después se consultan datos sensibles.
   const currentUser = await getCurrentUser();
 
   if(currentUser?.role !== 'ADMIN'){
     return <NullData title='Acceso denegado'/>
   }
 
-  
+  const [orders, products, users, graphData] = await Promise.all([
+    getOrders(),
+    getProducts({ category: null, searchTerm: '' }),
+    getUsers(),
+    getGraphData(),
+  ]);
 
   const labels = graphData.map((item) => item.day);
   const amounts = graphData.map((item) => item.totalAmount);

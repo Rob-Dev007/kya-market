@@ -4,7 +4,8 @@ import ActionsBtn from "@/app/components/ActionsBtn";
 import Status from "@/app/components/Status";
 import FormatPrices from "@/utils/FormatPrices";
 import { GridColDef, DataGrid } from "@mui/x-data-grid";
-import { Order, User } from "@prisma/client";
+import { Order } from "@prisma/client";
+import { PublicUser } from "@/types";
 import moment from "moment";
 import { useRouter } from "next/navigation";
 import { GiStorkDelivery } from "react-icons/gi";
@@ -16,7 +17,7 @@ interface OrderClientProps{
 }
 
 type ExtendedOrder = Order & {
-    user : User
+    user : PublicUser
 }
 
 type RowType = {

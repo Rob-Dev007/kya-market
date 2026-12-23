@@ -1,4 +1,4 @@
-import { Order, Product, User } from "@prisma/client";
+import { Order, Product } from "@prisma/client";
 import Heading from "../components/Heading";
 import formatNumber from "@/utils/FormatNumber";
 import formatPrices from "@/utils/FormatPrices";
@@ -6,7 +6,7 @@ import formatPrices from "@/utils/FormatPrices";
 interface SummaryProps {
   orders: Order[];
   products: Product[];
-  users: User[];
+  users: { id: string }[];
 }
 
 type SummaryDataType = {

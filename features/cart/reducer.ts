@@ -1,5 +1,14 @@
 import type { CartProduct } from "./types";
 
+/** Estado actual de un producto según el servidor. */
+export interface ServerProductInfo {
+  id: string;
+  name: string;
+  price: number;
+  inStock: boolean;
+  colors: string[];
+}
+
 export const MAX_QUANTITY = 99;
 export const MIN_QUANTITY = 1;
 
@@ -16,7 +25,8 @@ export type CartAction =
   | { type: "increase"; productId: string }
   | { type: "decrease"; productId: string }
   | { type: "clear" }
-  | { type: "setPaymentIntent"; paymentIntent: string | null };
+  | { type: "setPaymentIntent"; paymentIntent: string | null }
+  | { type: "sync"; products: ServerProductInfo[] };
 
 const changeQuantity = (items: CartProduct[], productId: string, delta: number) =>
   items.map((item) =>
@@ -41,6 +51,22 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
       return { ...state, items: [] };
     case "setPaymentIntent":
       return { ...state, paymentIntent: action.paymentIntent };
+    case "sync": {
+      const byId = new Map(action.products.map((product) => [product.id, product]));
+      let changed = false;
+      const items = state.items.flatMap((item) => {
+        const current = byId.get(item.id);
+        // Borrado, agotado o sin el color elegido: ya no se puede comprar.
+        if (!current || !current.inStock || !current.colors.includes(item.selectedImg.color)) {
+          changed = true;
+          return [];
+        }
+        if (current.price === item.price && current.name === item.name) return [item];
+        changed = true;
+        return [{ ...item, price: current.price, name: current.name }];
+      });
+      return changed ? { ...state, items } : state;
+    }
   }
 }
 

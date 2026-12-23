@@ -1,11 +1,11 @@
 "use client";
 
-import { SelectedImgType, productCartType } from "@/app/producto/[productId]/ProductDetails";
+import type { CartProduct, SelectedImg } from "@/features/cart/types";
 
 interface SetColorProps{
-    images: SelectedImgType[],
-    cartProduct: productCartType,
-    handleColorSelected : (value: SelectedImgType) => void
+    images: SelectedImg[],
+    cartProduct: CartProduct,
+    handleColorSelected : (value: SelectedImg) => void
 }
 
 const SetColor = ( { images, cartProduct, handleColorSelected }: SetColorProps) =>{

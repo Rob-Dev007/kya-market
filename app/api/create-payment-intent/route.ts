@@ -1,7 +1,7 @@
 import prisma from "@/server/db";
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
-import type { productCartType } from "@/app/producto/[productId]/ProductDetails";
+import type { CartProduct } from "@/features/cart/types";
 import { requireUser } from "@/server/guards";
 import { jsonError, parseBody } from "@/server/http";
 import { createPaymentIntentSchema } from "@/features/checkout/schemas";
@@ -22,7 +22,7 @@ const REUSABLE_INTENT_STATUSES: Stripe.PaymentIntent.Status[] = [
  * Los precios, nombres e imágenes del cliente se ignoran por completo.
  */
 type BuildResult =
-  | { ok: true; lines: productCartType[]; amount: number }
+  | { ok: true; lines: CartProduct[]; amount: number }
   | { ok: false; error: string };
 
 async function buildOrderLines(items: CartItemInput[]): Promise<BuildResult> {
@@ -30,7 +30,7 @@ async function buildOrderLines(items: CartItemInput[]): Promise<BuildResult> {
   const products = await prisma.product.findMany({ where: { id: { in: ids } } });
   const byId = new Map(products.map((product) => [product.id, product]));
 
-  const lines: productCartType[] = [];
+  const lines: CartProduct[] = [];
   for (const item of items) {
     const product = byId.get(item.id);
     if (!product) return { ok: false, error: `El producto ${item.id} ya no existe` };

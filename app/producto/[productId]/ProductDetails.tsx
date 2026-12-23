@@ -10,11 +10,12 @@ import { Product } from "@prisma/client";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { MdCheckCircle } from "react-icons/md";
+import type { CartProduct, SelectedImg } from "@/features/cart/types";
 
 
 interface ProductProps {
     product: Product & {
-        images: SelectedImgType[],
+        images: SelectedImg[],
         reviews: {
           rating: number,
           comment: string
@@ -23,28 +24,13 @@ interface ProductProps {
       }
 }
 
-export type productCartType =  {
-    id: string,
-    name: string,
-    description: string,
-    category: string,
-    brand: string,
-    selectedImg: SelectedImgType,
-    quantity: number,
-    price: number
-}
 
-export type SelectedImgType = {
-    color: string,
-    colorCode: string,
-    image: string
-}
 
 
 const ProductDetails = ({ product }: ProductProps)=>{
     const { handleAddCart, cartProducts } = UseCart();
     const [ isProductInCart, setIsProductInCart ] = useState(false);
-    const [ cartProduct, setCartProduct ] = useState<productCartType>({
+    const [ cartProduct, setCartProduct ] = useState<CartProduct>({
         id: product.id,
         name: product.name,
         description: product.description,
@@ -77,7 +63,7 @@ const ProductDetails = ({ product }: ProductProps)=>{
         product.reviews.reduce((acc,item)=>
             item.rating + acc, 0)/product.reviews.length
     
-    const handleColorSelected =  useCallback((value: SelectedImgType)=>{
+    const handleColorSelected =  useCallback((value: SelectedImg)=>{
         setCartProduct((prev)=>{
             return {...prev, selectedImg: value}
         })

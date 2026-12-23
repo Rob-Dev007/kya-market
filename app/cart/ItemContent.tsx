@@ -1,6 +1,6 @@
 'use client';
 
-import { productCartType } from "../producto/[productId]/ProductDetails";
+import type { CartProduct } from "@/features/cart/types";
 import Link from "next/link";
 import { TruncarTextos } from "@/utils/truncarTexto";
 import Image from "next/image";
@@ -9,7 +9,7 @@ import { UseCart } from "@/hooks/useCart";
 import formatPrices from "@/utils/FormatPrices";
 
 interface ItemContentProps{
-    item: productCartType,
+    item: CartProduct,
 }
 
 const ItemContent = ({ item }: ItemContentProps)=>{

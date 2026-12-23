@@ -1,15 +1,15 @@
-import { productCartType } from "@/app/producto/[productId]/ProductDetails";
+import type { CartProduct } from "@/features/cart/types";
 import { createContext, useCallback, useContext, useState, useEffect } from "react";
 import { toast } from "react-hot-toast/headless";
 
 type CartContextType = {
     cartTotalQty : number,
-    cartProducts : productCartType[] | null,
+    cartProducts : CartProduct[] | null,
     cartTotalAmount: number,
-    handleAddCart : (product: productCartType)=> void,
-    handleRemoveItemCart : (product: productCartType)=>void,
-    handleQtyIncrease : (product: productCartType)=>void,
-    handleQtyDecrease: (product: productCartType)=> void,
+    handleAddCart : (product: CartProduct)=> void,
+    handleRemoveItemCart : (product: CartProduct)=>void,
+    handleQtyIncrease : (product: CartProduct)=>void,
+    handleQtyDecrease: (product: CartProduct)=> void,
     handleClearCart : ()=> void
     paymentIntent: string | null,
     handleSetPaymentIntent : (val: string | null) => void
@@ -23,13 +23,13 @@ export const CartContext = createContext<CartContextType | null>(null);
 export const CartContextProvider = ( props : Props )=>{
 
     const [ cartTotalQty, setCartTotalQty ] =  useState(0);
-    const [ cartProducts, setCartProducts ] = useState<productCartType [] | null>(null);
+    const [ cartProducts, setCartProducts ] = useState<CartProduct [] | null>(null);
     const [ cartTotalAmount, setCartTotalAmount ] = useState(0);
     const [ paymentIntent, setPaymentIntent ] = useState<string | null>(null);
 
     useEffect(()=>{
         const cartItems : any = localStorage.getItem('KyAMarketItems');
-        const carProducts : productCartType[] | null = JSON.parse(cartItems);
+        const carProducts : CartProduct[] | null = JSON.parse(cartItems);
         const kyAMarketPaymentIntent: any = localStorage.getItem("kyAMarketPaymentIntent");
         const paymentIntent: string | null = JSON.parse(kyAMarketPaymentIntent);
         
@@ -61,7 +61,7 @@ export const CartContextProvider = ( props : Props )=>{
         getTotal();
     },[cartProducts])
 
-    const handleAddCart = useCallback((product: productCartType)=>{
+    const handleAddCart = useCallback((product: CartProduct)=>{
         setCartProducts((prev)=>{
             let updatedCart;
 
@@ -77,7 +77,7 @@ export const CartContextProvider = ( props : Props )=>{
         })
     }, []); 
 
-    const handleRemoveItemCart = useCallback((product : productCartType )=>{
+    const handleRemoveItemCart = useCallback((product : CartProduct )=>{
         if(cartProducts){
             const filteredProducts = cartProducts.filter((item)=>{
                 return item.id !== product.id;
@@ -88,7 +88,7 @@ export const CartContextProvider = ( props : Props )=>{
         }
     },[cartProducts])
 
-    const handleQtyIncrease = useCallback((product: productCartType)=>{
+    const handleQtyIncrease = useCallback((product: CartProduct)=>{
         let updatedCart;
         if(product.quantity === 99){
             return toast.error('Limite máximo de productos');
@@ -109,7 +109,7 @@ export const CartContextProvider = ( props : Props )=>{
 
     }, [cartProducts])
 
-    const handleQtyDecrease = useCallback((product: productCartType)=>{
+    const handleQtyDecrease = useCallback((product: CartProduct)=>{
         let updatedCart;
         if(product.quantity <= 1){
             return toast.error('Cantidad minima no permitida');

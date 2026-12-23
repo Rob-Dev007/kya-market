@@ -2,7 +2,7 @@ import "server-only";
 import type Stripe from "stripe";
 import prisma from "@/server/db";
 import { getStripe, STRIPE_MIN_AMOUNT_CENTS } from "@/server/payments/stripe";
-import type { productCartType } from "@prisma/client";
+import type { OrderLine, productCartType } from "@prisma/client";
 import type { CartItemInput } from "./schemas";
 import { productPriceCents } from "@/features/catalog/price";
 import { isVariantAvailable, resolveVariants } from "@/features/catalog/variants";
@@ -24,7 +24,9 @@ export class CheckoutError extends Error {}
  * El stock se comprueba aquí para avisar pronto, pero no se reserva: el
  * descuento atómico ocurre en el webhook al confirmarse el pago.
  */
-export async function buildOrderLines(items: CartItemInput[]): Promise<{ lines: productCartType[]; amount: number }> {
+export async function buildOrderLines(
+  items: CartItemInput[]
+): Promise<{ lines: productCartType[]; orderItems: OrderLine[]; amount: number }> {
   const ids = [...new Set(items.map((item) => item.id))];
   const products = await prisma.product.findMany({ where: { id: { in: ids } }, include: { variants: true } });
   const byId = new Map(products.map((product) => [product.id, product]));
@@ -38,6 +40,7 @@ export async function buildOrderLines(items: CartItemInput[]): Promise<{ lines: 
   }
 
   let amount = 0;
+  const orderItems: OrderLine[] = [];
   const lines: productCartType[] = items.map((item) => {
     const product = byId.get(item.id);
     if (!product) throw new CheckoutError(`El producto ${item.id} ya no existe`);
@@ -53,7 +56,20 @@ export async function buildOrderLines(items: CartItemInput[]): Promise<{ lines: 
     }
 
     const selectedImg = { color: variant.color, colorCode: variant.colorCode, image: variant.image };
-    amount += productPriceCents(product) * item.quantity;
+    const unitPriceCents = productPriceCents(product);
+    amount += unitPriceCents * item.quantity;
+
+    orderItems.push({
+      productId: product.id,
+      variantId: variant.id,
+      sku: variant.sku,
+      name: product.name,
+      brand: product.brand,
+      category: product.category,
+      ...selectedImg,
+      quantity: item.quantity,
+      unitPriceCents,
+    });
 
     return {
       id: product.id,
@@ -67,7 +83,7 @@ export async function buildOrderLines(items: CartItemInput[]): Promise<{ lines: 
     };
   });
 
-  return { lines, amount };
+  return { lines, orderItems, amount };
 }
 
 /**
@@ -106,7 +122,7 @@ interface PrepareCheckoutInput {
  * monto distinto al de la orden sin que el webhook lo detecte.
  */
 export async function prepareCheckout({ userId, items, paymentIntentId }: PrepareCheckoutInput) {
-  const { lines, amount } = await buildOrderLines(items);
+  const { lines, orderItems, amount } = await buildOrderLines(items);
   if (amount < STRIPE_MIN_AMOUNT_CENTS) throw new CheckoutError("El monto mínimo de compra es $0.50");
 
   const stripe = getStripe();
@@ -119,7 +135,7 @@ export async function prepareCheckout({ userId, items, paymentIntentId }: Prepar
     // Si (2) falla, el cliente no obtiene client_secret; al reintentar se sincroniza.
     await prisma.order.update({
       where: { paymentIntentId: existing.id },
-      data: { amount, products: lines },
+      data: { amount, products: lines, items: orderItems },
     });
     intent = await stripe.paymentIntents.update(existing.id, { amount });
   } else {
@@ -140,6 +156,7 @@ export async function prepareCheckout({ userId, items, paymentIntentId }: Prepar
           deliveryStatus: "PENDING",
           paymentIntentId: intent.id,
           products: lines,
+          items: orderItems,
         },
       });
     } catch (error) {

@@ -4,6 +4,7 @@ import Heading from "@/app/components/Heading";
 import { DeliveryStatusBadge, PaymentStatusBadge } from "@/app/components/orders/StatusBadges";
 import { formatCents } from "@/shared/money";
 import { Order } from "@prisma/client";
+import { orderLines } from "@/features/orders/lines";
 import moment from "moment";
 
 import OrderItem from "./OrderItem";
@@ -40,8 +41,8 @@ const OrderDetail = ({ order }: OrderDetailProps)=>{
                     <div className="justify-self-center">Cantidad</div>
                     <div className="justify-self-end">Total</div>
                 </div>
-                { order.products && order.products.map(item=> {
-                    return <OrderItem key={ item.id } item={ item }></OrderItem>
+                { orderLines(order).map(item=> {
+                    return <OrderItem key={ `${item.productId}:${item.color}` } item={ item }></OrderItem>
                 }) }
             </div>
         </div>

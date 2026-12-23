@@ -105,7 +105,11 @@ model Order {
     deliveryStatus      DeliveryStatus? @default(PENDING)
     createDate          DateTime @default(now())
     paymentIntentId     String @unique
+    // Legacy (precios en dólares). Se sigue escribiendo para el código
+    // anterior y el rollback; leer siempre con orderLines().
     products            productCartType[]
+    // Snapshot inmutable de lo comprado, con precios en centavos.
+    items               OrderLine[]
     address             Address?
     image               Image?
 
@@ -122,6 +126,23 @@ type productCartType{
     selectedImg     Image
     quantity        Int
     price           Float
+}
+
+// Lo que se compró tal como era al comprarlo: si el producto cambia de
+// precio o nombre, o se borra, la orden no cambia.
+type OrderLine {
+    productId       String  @db.ObjectId
+    // null: el producto aún no tenía variantes (sin migrar) al comprarlo.
+    variantId       String? @db.ObjectId
+    sku             String?
+    name            String
+    brand           String
+    category        String
+    color           String
+    colorCode       String
+    image           String
+    quantity        Int
+    unitPriceCents  Int
 }
 
 type Image{

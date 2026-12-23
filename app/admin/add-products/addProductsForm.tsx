@@ -27,6 +27,19 @@ export type UploadedImageType = {
     image: string
 }
 
+async function uploadImage(file: File): Promise<string> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const res = await fetch('/api/upload', { method: "POST", body: formData });
+    const body: { url?: string; error?: string } = await res.json().catch(() => ({}));
+
+    if(!res.ok || !body.url){
+        throw new Error(body.error ?? 'No se pudo guardar la imagen en el servidor');
+    }
+    return body.url;
+}
+
 const AddProductsForm = ()=>{
 
     const [ isLoading, setIsLoading ] = useState(false);
@@ -69,99 +82,35 @@ const AddProductsForm = ()=>{
     },[isProductCreated, reset])
 
     const onSubmit: SubmitHandler<FieldValues> = async(data) =>{
-        //uploaded images to Cloudinary
-        console.log('data: ', data);
-
-        //Save the product to MongoDB
-        setIsLoading(true);
-
-        const uploadedImages: UploadedImageType[] = [];
-
         if(!data.category){
-            setIsLoading(false);
             return toast.error('Categoria no esta seleccionada');
         }
 
         if(!data.images || data.images.length === 0){
-            setIsLoading(false);
             return toast.error('Imagen no esta seleccionada');
         }
 
-        const handleImageUploads = async ()=>{
-            toast('Creando producto, por favor espera...');
-            try{
-                for(const item of data.images){
-                    if(item.image){
-                        const formData = new FormData();
-                        formData.append('file', item.image);
+        setIsLoading(true);
+        toast('Creando producto, por favor espera...');
 
-                        const res = await fetch('/api/upload', {
-                            method: "POST",
-                            body: formData
-                        })
-
-                        if(!res.ok){
-                           return toast.error('Error en el servidor, intente nuevamente');
-                        } 
-
-                        const imageData:{ url:string }= await res.json();
-
-                        if(!imageData.url){
-                            return toast.error('No se pudo guardar la imágen en el servidor');
-                        }
-
-                        uploadedImages.push({
-                            color: item.color,
-                            colorCode: item.colorCode,
-                            image: imageData.url
-                        })
-
-                        /**await new Promise<void>((resolve, reject)=>{
-                            uploadTask.on(
-                                'state_changed',
-                                (snapshot)=>{
-                                    // Observe state change events such as progress, pause, and resume
-                                    // Get task progress, including the number of bytes uploaded and the total number of bytes to be uploaded
-                                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-                                    console.log('Upload is ' + progress + '% done');
-                                    switch (snapshot.state) {
-                                        case 'paused':
-                                        console.log('Upload is paused');
-                                        break;
-                                        case 'running':
-                                        console.log('Upload is running');
-                                        break;
-                                    }
-                                },
-                                (error)=>{
-                                    console.log('Error al subir la imagen', error);
-                                    reject(error)
-                                },
-                                ()=>{
-                                    getDownloadURL(uploadTask.snapshot.ref).then((downloadURL) => {
-                                        uploadedImages.push({
-                                            ...item, 
-                                            image: downloadURL
-                                        })
-                                    console.log('File available at', downloadURL);
-                                    resolve();
-                                    }).catch((error=>{
-                                        console.log('Error al obtener el url de descarga', error)
-                                        reject(error);
-                                    }));
-                                }
-                                )
-                        })**/
-                    }
-                }
-            }catch(error){
-                setIsLoading(false);
-                console.error('Error al subir la imagen', error);
-                return toast.error('Error al subir la imagen');
-            }
+        // Se sube cada imagen a Cloudinary. Si alguna falla se aborta todo:
+        // antes el producto se creaba igual, solo con las imágenes que sí subieron.
+        let uploadedImages: UploadedImageType[];
+        try{
+            uploadedImages = await Promise.all(
+                (data.images as ImageType[])
+                    .filter((item) => item.image)
+                    .map(async (item) => ({
+                        color: item.color,
+                        colorCode: item.colorCode,
+                        image: await uploadImage(item.image as File),
+                    }))
+            );
+        }catch(error){
+            setIsLoading(false);
+            return toast.error(error instanceof Error ? error.message : 'Error al subir la imagen');
         }
 
-        await handleImageUploads();
         const result = await createProduct({
             name: data.name,
             description: data.description,

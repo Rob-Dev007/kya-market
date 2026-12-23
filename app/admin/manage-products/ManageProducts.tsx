@@ -8,9 +8,9 @@ import Status from "@/app/components/Status";
 import { MdClose, MdDone, MdCached, MdRemoveRedEye, MdDelete } from "react-icons/md";
 import ActionsBtn from "@/app/components/ActionsBtn";
 import { useCallback } from "react";
-import axios from "axios";
 import { toast } from "react-hot-toast";
 import { useRouter } from "next/navigation";
+import { deleteProduct, setProductStock } from "@/features/catalog/actions";
 
 interface ManageProductsProps{
     products: Product[]
@@ -44,32 +44,18 @@ const ManageProductsClient = ({ products }: ManageProductsProps)=>{
         })
     }
 
-     const handleToggleStock = useCallback((id: string, inStock:boolean)=>{
-        axios.put('/api/product', {
-            id,
-            inStock : !inStock
-        }).then(()=>{
-            toast.success('Estado del producto cambiado');
-            router.refresh();
-        }).catch(error=>{
-            toast.error('¡Ha ocurrido un problema!');
-            console.log(error);
-        })
-            
-        
+    const handleToggleStock = useCallback(async (id: string, inStock: boolean)=>{
+        const result = await setProductStock({ id, inStock: !inStock });
+        if (result.ok) toast.success('Estado del producto cambiado');
+        else toast.error(result.error);
     }, [])
 
     // El servidor borra el producto, sus reviews y sus imágenes en Cloudinary.
-    const handleDelete = useCallback((id: string)=>{
+    const handleDelete = useCallback(async (id: string)=>{
         toast('¡Eliminando producto, por favor espere...!');
-
-        axios.delete(`/api/product/${id}`).then(() =>{
-            toast.success('Producto eliminado exitosamente');
-            router.refresh();
-        }).catch(error=>{
-            toast.error('Ocurrio un problema, vuelve a intentarlo');
-            console.log(error);
-        })
+        const result = await deleteProduct({ id });
+        if (result.ok) toast.success('Producto eliminado exitosamente');
+        else toast.error(result.error);
     }, [])
 
     const columns: GridColDef[] = [

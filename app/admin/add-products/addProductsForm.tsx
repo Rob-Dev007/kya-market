@@ -13,8 +13,7 @@ import React from "react";
 import { useState, useEffect, useCallback } from "react";
 import { FieldValues, SubmitHandler, useForm } from "react-hook-form";
 import { toast } from "react-hot-toast";
-import { useRouter } from "next/dist/client/components/navigation";
-import axios from "axios";
+import { createProduct } from "@/features/catalog/actions";
 
 export type ImageType = {
     color: string,
@@ -30,7 +29,6 @@ export type UploadedImageType = {
 
 const AddProductsForm = ()=>{
 
-    const router = useRouter();
     const [ isLoading, setIsLoading ] = useState(false);
     const [ images, setImages ] = useState<ImageType[] | null>();
     const [ isProductCreated, setIsProductCreated ] = useState(false);
@@ -164,20 +162,23 @@ const AddProductsForm = ()=>{
         }
 
         await handleImageUploads();
-        const productData = {...data, images: uploadedImages};
-        console.log("productData: " , productData);
+        const result = await createProduct({
+            name: data.name,
+            description: data.description,
+            price: data.price,
+            brand: data.brand,
+            category: data.category,
+            inStock: data.inStock,
+            images: uploadedImages,
+        });
+        setIsLoading(false);
 
-        axios.post('/api/product', productData).then(()=>{
+        if (result.ok) {
             toast.success('Producto creado');
             setIsProductCreated(true);
-            router.refresh();
-            
-        }).catch(error=>{
-            toast.error('Producto no fue creado');
-            console.log(error)
-        }).finally(()=>{
-            setIsLoading(false);
-        })
+        } else {
+            toast.error(result.error);
+        }
     }
 
     const category = watch('category');

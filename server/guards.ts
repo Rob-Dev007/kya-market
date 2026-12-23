@@ -1,5 +1,5 @@
 import { getCurrentUser } from "@/actions/getCurrentUser";
-import { jsonError } from "@/libs/api";
+import { jsonError } from "@/server/http";
 import type { NextResponse } from "next/server";
 
 type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;

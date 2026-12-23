@@ -1,4 +1,4 @@
-import prisma from "@/libs/prismadb";
+import prisma from "@/server/db";
 
 export default async function getUsers(){
     // Nunca seleccionar hashedPassword.

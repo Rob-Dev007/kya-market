@@ -1,8 +1,8 @@
 import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import NextAuth, { AuthOptions } from "next-auth";
-import prisma from "@/libs/prismadb";
+import prisma from "@/server/db";
 import GoogleProvider, { GoogleProfile } from "next-auth/providers/google";
-import { isAdminEmail } from "@/libs/admin";
+import { isAdminEmail } from "@/server/auth/admin";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcrypt"
 

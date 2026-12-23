@@ -1,8 +1,8 @@
-import prisma from "@/libs/prismadb";
+import prisma from "@/server/db";
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/libs/guards";
-import { jsonError, parseBody } from "@/libs/api";
-import { updateDeliverySchema } from "@/libs/validation";
+import { requireAdmin } from "@/server/guards";
+import { jsonError, parseBody } from "@/server/http";
+import { updateDeliverySchema } from "@/server/validation";
 
 export async function PUT(req: Request) {
   const auth = await requireAdmin();

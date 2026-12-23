@@ -1,9 +1,9 @@
-import prisma from "@/libs/prismadb";
+import prisma from "@/server/db";
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/libs/guards";
-import { jsonError } from "@/libs/api";
-import { isObjectId } from "@/libs/validation";
-import { deleteImagesByUrl } from "@/libs/cloudinary";
+import { requireAdmin } from "@/server/guards";
+import { jsonError } from "@/server/http";
+import { isObjectId } from "@/server/validation";
+import { deleteImagesByUrl } from "@/server/storage/cloudinary";
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdmin();

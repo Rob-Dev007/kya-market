@@ -1,5 +1,5 @@
-import prisma from "@/libs/prismadb";
-import { isObjectId } from "@/libs/validation";
+import prisma from "@/server/db";
+import { isObjectId } from "@/server/validation";
 
 export default async function getOrderById(orderId: string) {
     if (!isObjectId(orderId)) return null;

@@ -1,8 +1,8 @@
 import bcrypt from "bcrypt";
-import prisma from "@/libs/prismadb";
+import prisma from "@/server/db";
 import { NextResponse } from "next/server";
-import { jsonError, parseBody, prismaErrorCode } from "@/libs/api";
-import { registerSchema } from "@/libs/validation";
+import { jsonError, parseBody, prismaErrorCode } from "@/server/http";
+import { registerSchema } from "@/server/validation";
 
 export async function POST(req: Request) {
   const body = await parseBody(req, registerSchema);

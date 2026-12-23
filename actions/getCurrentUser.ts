@@ -1,7 +1,7 @@
 
 import { authOptions } from "@/pages/api/auth/[...nextauth]";
 import { getServerSession } from "next-auth";
-import  prisma from "@/libs/prismadb";
+import  prisma from "@/server/db";
 
 export async function getSession(){
     return await getServerSession(authOptions);

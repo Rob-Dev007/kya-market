@@ -1,4 +1,4 @@
-import prisma from "@/libs/prismadb";
+import prisma from "@/server/db";
 import moment from "moment";
 
 export default async function getGraphData(){

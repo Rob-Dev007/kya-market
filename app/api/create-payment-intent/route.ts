@@ -1,11 +1,11 @@
-import prisma from "@/libs/prismadb";
+import prisma from "@/server/db";
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import type { productCartType } from "@/app/producto/[productId]/ProductDetails";
-import { requireUser } from "@/libs/guards";
-import { jsonError, parseBody } from "@/libs/api";
-import { createPaymentIntentSchema } from "@/libs/validation";
-import { getStripe, STRIPE_MIN_AMOUNT_CENTS, toCents } from "@/libs/stripe";
+import { requireUser } from "@/server/guards";
+import { jsonError, parseBody } from "@/server/http";
+import { createPaymentIntentSchema } from "@/server/validation";
+import { getStripe, STRIPE_MIN_AMOUNT_CENTS, toCents } from "@/server/payments/stripe";
 import type { z } from "zod";
 
 type CartItemInput = z.infer<typeof createPaymentIntentSchema>["items"][number];

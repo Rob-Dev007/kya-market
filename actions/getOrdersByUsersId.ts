@@ -1,4 +1,4 @@
-import prisma from "@/libs/prismadb";
+import prisma from "@/server/db";
 import { publicUserSelect } from "@/types";
 
 export default async function getOrdersByUsersId(userId: string){

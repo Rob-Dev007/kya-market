@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/libs/guards";
-import { jsonError } from "@/libs/api";
-import { uploadImage } from "@/libs/cloudinary";
+import { requireAdmin } from "@/server/guards";
+import { jsonError } from "@/server/http";
+import { uploadImage } from "@/server/storage/cloudinary";
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);

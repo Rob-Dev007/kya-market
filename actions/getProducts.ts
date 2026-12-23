@@ -1,4 +1,4 @@
-import prisma from "@/libs/prismadb";
+import prisma from "@/server/db";
 import { Product, Review } from "@prisma/client";
 import { PublicUser, publicUserSelect } from "@/types";
 

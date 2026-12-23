@@ -1,8 +1,8 @@
-import prisma from "@/libs/prismadb";
+import prisma from "@/server/db";
 import { NextResponse } from "next/server";
-import { requireUser } from "@/libs/guards";
-import { jsonError, parseBody, prismaErrorCode } from "@/libs/api";
-import { ratingSchema } from "@/libs/validation";
+import { requireUser } from "@/server/guards";
+import { jsonError, parseBody, prismaErrorCode } from "@/server/http";
+import { ratingSchema } from "@/server/validation";
 
 export async function POST(req: Request) {
   const auth = await requireUser();

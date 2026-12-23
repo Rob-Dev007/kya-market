@@ -1,8 +1,8 @@
-import prisma from "@/libs/prismadb";
+import prisma from "@/server/db";
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
-import { getStripe } from "@/libs/stripe";
-import { jsonError, prismaErrorCode } from "@/libs/api";
+import { getStripe } from "@/server/payments/stripe";
+import { jsonError, prismaErrorCode } from "@/server/http";
 
 type EventHandler = (event: Stripe.Event) => Promise<void>;
 

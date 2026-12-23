@@ -1,26 +1,33 @@
-import { getCurrentUser } from "@/actions/getCurrentUser";
-import { NextResponse } from "next/server";
 import prisma from "@/libs/prismadb";
-import { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+import { requireAdmin } from "@/libs/guards";
+import { jsonError } from "@/libs/api";
+import { isObjectId } from "@/libs/validation";
+import { deleteImagesByUrl } from "@/libs/cloudinary";
 
-export async function DELETE(req: NextRequest) {
-  const currentUser = await getCurrentUser();
+export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
 
-  if (!currentUser) return new NextResponse(null, { status: 401 });
+  const { id } = await params;
+  if (!isObjectId(id)) return jsonError("ID inválido", 400);
 
-  if (currentUser.role !== 'ADMIN') {
-    return new NextResponse(null, { status: 403 });
+  const product = await prisma.product.findUnique({ where: { id }, select: { id: true, images: true } });
+  if (!product) return jsonError("Producto no encontrado", 404);
+
+  try {
+    // Las reviews referencian al producto: se borran juntas o no se borra nada.
+    await prisma.$transaction([
+      prisma.review.deleteMany({ where: { productId: id } }),
+      prisma.product.delete({ where: { id } }),
+    ]);
+  } catch (error) {
+    console.error("[product:delete]", error);
+    return jsonError("Error al eliminar el producto", 500);
   }
 
-  // Obtener ID desde la URL
-  const url = new URL(req.url);
-  const id = url.pathname.split("/").pop(); // obtiene el último segmento del path
+  // Las imágenes se limpian después: si Cloudinary falla, el producto ya no existe igualmente.
+  await deleteImagesByUrl(product.images.map((img) => img.image));
 
-  if (!id) return new NextResponse(null, { status: 400 });
-
-  const product = await prisma.product.delete({
-    where: { id },
-  });
-
-  return NextResponse.json(product);
+  return NextResponse.json({ id });
 }

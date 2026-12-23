@@ -11,8 +11,6 @@ import { useCallback } from "react";
 import axios from "axios";
 import { toast } from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { deleteObject, getStorage, ref } from "firebase/storage";
-import firebaseApp from "@/libs/firebase";
 
 interface ManageProductsProps{
     products: Product[]
@@ -30,7 +28,6 @@ type RowData = {
 const ManageProductsClient = ({ products }: ManageProductsProps)=>{
 
     const router = useRouter();
-    const storage =  getStorage(firebaseApp);
 
     let rows: RowData[] = [];
 
@@ -62,23 +59,9 @@ const ManageProductsClient = ({ products }: ManageProductsProps)=>{
         
     }, [])
 
-    const handleDelete = useCallback(async(id: string, images: { image: string }[])=>{
+    // El servidor borra el producto, sus reviews y sus imágenes en Cloudinary.
+    const handleDelete = useCallback((id: string)=>{
         toast('¡Eliminando producto, por favor espere...!');
-
-        const handleImageDelete = async()=>{
-            try{
-                for(const item of images){
-                    if(item.image){
-                        const imageRef = ref(storage, item.image);
-                        await deleteObject(imageRef);
-                    }
-                }
-            }catch(error){
-                console.log('Error al eliminar las imagenes', error);
-            }
-        }
-
-        await handleImageDelete();
 
         axios.delete(`/api/product/${id}`).then(() =>{
             toast.success('Producto eliminado exitosamente');
@@ -117,7 +100,7 @@ const ManageProductsClient = ({ products }: ManageProductsProps)=>{
             return(
             <div className="flex justify-between items-center my-2 gap-4 w-full">
                 <ActionsBtn icon={ MdCached } onClick={ ()=>handleToggleStock(params.row.id, params.row.inStock) }/>
-                <ActionsBtn icon={ MdDelete } onClick={ ()=>handleDelete(params.row.id, params.row.images) }/>
+                <ActionsBtn icon={ MdDelete } onClick={ ()=>handleDelete(params.row.id) }/>
                 <ActionsBtn icon={ MdRemoveRedEye } onClick={ ()=> router.push(`/producto/${params.row.id}`) }/>
             </div>)
         }}, 

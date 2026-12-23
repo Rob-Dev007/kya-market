@@ -56,26 +56,59 @@ function getRedis(): Redis | null {
   return redis;
 }
 
+/** Si Redis no responde en este tiempo, la petición pasa (ver fail-open abajo). */
+const REDIS_TIMEOUT_MS = 1_500;
+
+/**
+ * Envuelve un limitador en modo fail-open: si el backend falla (Redis caído,
+ * token inválido…) se registra el error y la petición PASA.
+ *
+ * Decisión consciente: un fallo de Redis no debe impedir que todos los
+ * usuarios inicien sesión. Durante el fallo la fuerza bruta sigue frenada
+ * por el coste de bcrypt, y el error queda en los logs para actuar.
+ */
+export function failOpen(name: string, limiter: Limiter): Limiter {
+  return {
+    async limit(key) {
+      try {
+        return await limiter.limit(key);
+      } catch (error) {
+        console.error(`[rate-limit] Fallo del backend en "${name}": se deja pasar la petición`, error);
+        return { success: true, reset: 0 };
+      }
+    },
+  };
+}
+
 function createLimiter(name: string, max: number, window: Duration): Limiter {
   let impl: Limiter | undefined;
-  return {
+  return failOpen(name, {
     limit(key) {
       if (!impl) {
         const client = getRedis();
         impl = client
-          ? new Ratelimit({ redis: client, limiter: Ratelimit.slidingWindow(max, window), prefix: `rl:${name}` })
+          ? new Ratelimit({
+              redis: client,
+              limiter: Ratelimit.slidingWindow(max, window),
+              prefix: `rl:${name}`,
+              timeout: REDIS_TIMEOUT_MS, // por defecto 5 s: demasiado para un login
+            })
           : createMemoryLimiter(max, window);
       }
       return impl.limit(key);
     },
-  };
+  });
 }
 
 /** Límites por caso de uso. Ajustar aquí, no en cada llamada. */
 export const rateLimits = {
   loginByIp: createLimiter("login-ip", 20, "15 m"),
-  // Por cuenta: frena la fuerza bruta distribuida contra un email concreto.
-  loginByEmail: createLimiter("login-email", 8, "15 m"),
+  // Email + IP: frena la fuerza bruta desde un origen sin permitir que un
+  // atacante bloquee el acceso de la víctima desde la conexión de ella.
+  loginByEmailAndIp: createLimiter("login-email-ip", 8, "15 m"),
+  // Solo email, con umbral alto: frena ataques distribuidos (muchas IPs)
+  // contra una cuenta. Bloquear así a una víctima exige mucho volumen.
+  loginByEmail: createLimiter("login-email", 50, "15 m"),
   registerByIp: createLimiter("register-ip", 5, "1 h"),
 };
 

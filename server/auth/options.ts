@@ -30,13 +30,17 @@ function buildAuthOptions(): AuthOptions {
         async authorize(credentials) {
           if (!credentials?.email || !credentials.password) throw new Error(INVALID_CREDENTIALS);
 
-          // Antes de tocar la BD o bcrypt: por IP (fuerza bruta) y por email (ataque distribuido a una cuenta).
-          const [byIp, byEmail] = await Promise.all([
-            rateLimits.loginByIp.limit(await clientIp()),
-            rateLimits.loginByEmail.limit(credentials.email.trim().toLowerCase()),
+          // Antes de tocar la BD o bcrypt. Ver server/rate-limit.ts para el porqué de cada límite.
+          const ip = await clientIp();
+          const email = credentials.email.trim().toLowerCase();
+          const results = await Promise.all([
+            rateLimits.loginByIp.limit(ip),
+            rateLimits.loginByEmailAndIp.limit(`${email}|${ip}`),
+            rateLimits.loginByEmail.limit(email),
           ]);
-          if (!byIp.success || !byEmail.success) {
-            const reset = Math.max(byIp.success ? 0 : byIp.reset, byEmail.success ? 0 : byEmail.reset);
+          const blocked = results.filter((result) => !result.success);
+          if (blocked.length > 0) {
+            const reset = Math.max(...blocked.map((result) => result.reset));
             throw new Error(`Demasiados intentos. Intenta en ${retryAfterMinutes(reset)} min.`);
           }
 

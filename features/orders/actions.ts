@@ -10,7 +10,7 @@ export const updateDeliveryStatus = adminAction(updateDeliverySchema, async ({ i
   if (!order) throw new ActionError("Orden no encontrada");
 
   // No se despacha ni entrega una orden que no se ha pagado.
-  if (deliveryStatus !== "pending" && order.status !== "complete") {
+  if (deliveryStatus !== "PENDING" && order.status !== "PAID") {
     throw new ActionError("La orden aún no está pagada");
   }
 

@@ -75,8 +75,8 @@ model Order {
     userId              String @db.ObjectId
     amount              Float
     currency            String
-    status              String
-    deliveryStatus      String?
+    status              OrderStatus @default(PENDING)
+    deliveryStatus      DeliveryStatus? @default(PENDING)
     createDate          DateTime @default(now())
     paymentIntentId     String @unique
     products            productCartType[]
@@ -111,6 +111,22 @@ type Address{
     line1           String
     line2           String?
     postal_code     String
+}
+
+// Los valores se guardan con @map: la BD conserva los strings históricos
+// ("pending", "complete"…), así no hace falta migrar datos y el código
+// anterior sigue funcionando durante el despliegue.
+// Antes de desplegar: node scripts/check-enum-values.mjs
+enum OrderStatus {
+    PENDING         @map("pending")
+    PAID            @map("complete")
+    AMOUNT_MISMATCH @map("amount_mismatch")
+}
+
+enum DeliveryStatus {
+    PENDING    @map("pending")
+    DISPATCHED @map("dispatched")
+    DELIVERED  @map("delivered")
 }
 
 enum Role{

@@ -29,7 +29,7 @@ async function handlePaymentSucceeded(event: Stripe.Event) {
       expected: order.amount,
       received: intent.amount_received,
     });
-    await prisma.order.update({ where: { id: order.id }, data: { status: "amount_mismatch" } });
+    await prisma.order.update({ where: { id: order.id }, data: { status: "AMOUNT_MISMATCH" } });
     return;
   }
 
@@ -46,10 +46,10 @@ async function handlePaymentSucceeded(event: Stripe.Event) {
     : undefined;
 
   try {
-    // Transición condicional: solo una orden "pending" pasa a "complete".
+    // Transición condicional: solo una orden PENDING pasa a PAID.
     await prisma.order.update({
-      where: { id: order.id, status: "pending" },
-      data: { status: "complete", ...(address && { address }) },
+      where: { id: order.id, status: "PENDING" },
+      data: { status: "PAID", ...(address && { address }) },
     });
   } catch (error) {
     if (prismaErrorCode(error) === "P2025") return; // ya estaba procesada

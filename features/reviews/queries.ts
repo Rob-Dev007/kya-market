@@ -4,7 +4,7 @@ import prisma from "@/server/db";
 /** ¿El usuario tiene alguna orden entregada que incluya este producto? */
 export async function hasReceivedProduct(userId: string, productId: string): Promise<boolean> {
   const order = await prisma.order.findFirst({
-    where: { userId, deliveryStatus: "delivered", products: { some: { id: productId } } },
+    where: { userId, deliveryStatus: "DELIVERED", products: { some: { id: productId } } },
     select: { id: true },
   });
   return order !== null;

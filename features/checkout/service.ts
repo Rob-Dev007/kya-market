@@ -54,7 +54,7 @@ export async function buildOrderLines(items: CartItemInput[]): Promise<{ lines: 
  */
 async function findReusableIntent(paymentIntentId: string, userId: string) {
   const order = await prisma.order.findFirst({
-    where: { paymentIntentId, userId, status: "pending" },
+    where: { paymentIntentId, userId, status: "PENDING" },
     select: { id: true },
   });
   if (!order) return null;
@@ -114,8 +114,8 @@ export async function prepareCheckout({ userId, items, paymentIntentId }: Prepar
           user: { connect: { id: userId } },
           amount,
           currency: CURRENCY,
-          status: "pending",
-          deliveryStatus: "pending",
+          status: "PENDING",
+          deliveryStatus: "PENDING",
           paymentIntentId: intent.id,
           products: lines,
         },

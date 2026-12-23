@@ -18,11 +18,11 @@ type SummaryDataType = {
 const Summary = ({ orders, products, users }: SummaryProps) => {
   // Procesamos los datos directamente
   const totalSale = orders.reduce((acc, item) => {
-    return item.status === "complete" ? acc + item.amount / 100 : acc;
+    return item.status === "PAID" ? acc + item.amount / 100 : acc;
   }, 0);
 
-  const paidOrders = orders.filter((order) => order.status === "complete").length;
-  const unpaidOrders = orders.filter((order) => order.status === "pending").length;
+  const paidOrders = orders.filter((order) => order.status === "PAID").length;
+  const unpaidOrders = orders.filter((order) => order.status === "PENDING").length;
 
   const summaryData: SummaryDataType[] = [
     { label: "Ventas totales", digit: totalSale, isCurrency: true },

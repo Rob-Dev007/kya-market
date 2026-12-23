@@ -4,7 +4,7 @@ import ActionsBtn from "@/app/components/ActionsBtn";
 import { DeliveryStatusBadge, PaymentStatusBadge } from "@/app/components/orders/StatusBadges";
 import FormatPrices from "@/utils/FormatPrices";
 import { GridColDef, DataGrid } from "@mui/x-data-grid";
-import { Order } from "@prisma/client";
+import type { DeliveryStatus, Order, OrderStatus } from "@prisma/client";
 import { PublicUser } from "@/types";
 import moment from "moment";
 import { useRouter } from "next/navigation";
@@ -23,9 +23,9 @@ type RowType = {
     id: string;
     customer: string | null;
     amount: string;
-    paymentStatus: string;
+    paymentStatus: OrderStatus;
     date: string;
-    deliveryStatus: string | null;
+    deliveryStatus: DeliveryStatus | null;
   };
 
 const  OrderClient = ({ orders }: OrderClientProps) =>{

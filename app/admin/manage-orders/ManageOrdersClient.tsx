@@ -5,7 +5,7 @@ import Heading from "@/app/components/Heading";
 import { DeliveryStatusBadge, PaymentStatusBadge } from "@/app/components/orders/StatusBadges";
 import FormatPrices from "@/utils/FormatPrices";
 import { GridColDef, DataGrid } from "@mui/x-data-grid";
-import { Order } from "@prisma/client";
+import type { DeliveryStatus, Order, OrderStatus } from "@prisma/client";
 import { AdminUser } from "@/types";
 import { updateDeliveryStatus } from "@/features/orders/actions";
 import moment from "moment";
@@ -27,9 +27,9 @@ type OrderRow = {
     id: string;
     customer: string | null;
     amount: string;
-    paymentStatus: string;
+    paymentStatus: OrderStatus;
     date: string;
-    deliveryStatus: string | null;
+    deliveryStatus: DeliveryStatus | null;
   };
 
 const ManageOrdersClient = ({ orders }: ManageOrdersClientProps) =>{
@@ -46,19 +46,19 @@ const ManageOrdersClient = ({ orders }: ManageOrdersClientProps) =>{
                 amount : FormatPrices(order.amount /100),
                 paymentStatus : order.status,
                 date: moment(order.createDate).fromNow(),
-                deliveryStatus: order.deliveryStatus ?? 'pending'
+                deliveryStatus: order.deliveryStatus ?? 'PENDING'
             })
         })
     } 
 
     const handleDispatch = useCallback(async (id: string)=>{
-        const result = await updateDeliveryStatus({ id, deliveryStatus: 'dispatched' });
+        const result = await updateDeliveryStatus({ id, deliveryStatus: 'DISPATCHED' });
         if (result.ok) toast.success('Orden despachada');
         else toast.error(result.error);
     }, [])
 
     const handleDeliver = useCallback(async (id: string)=>{
-        const result = await updateDeliveryStatus({ id, deliveryStatus: 'delivered' });
+        const result = await updateDeliveryStatus({ id, deliveryStatus: 'DELIVERED' });
         if (result.ok) toast.success('Orden entregada');
         else toast.error(result.error);
     },[])

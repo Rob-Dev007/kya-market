@@ -1,3 +1,4 @@
+import "server-only";
 import prisma from "@/server/db";
 import moment from "moment";
 

@@ -1,3 +1,4 @@
+import "server-only";
 import prisma from "@/server/db";
 import { isObjectId } from "@/shared/validation";
 import { adminUserSelect, publicUserSelect } from "@/types";

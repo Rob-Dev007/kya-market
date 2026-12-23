@@ -1,3 +1,4 @@
+import "server-only";
 import prisma from "@/server/db";
 import type { Prisma } from "@prisma/client";
 import { isObjectId } from "@/shared/validation";

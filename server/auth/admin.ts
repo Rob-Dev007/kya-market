@@ -1,3 +1,4 @@
+import "server-only";
 /**
  * Lista de emails que pueden ser ADMIN. Solo se aplica a identidades
  * cuyo email haya sido VERIFICADO por el proveedor (Google), nunca a

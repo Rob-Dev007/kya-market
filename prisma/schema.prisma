@@ -46,7 +46,12 @@ model Product {
     id              String @id @default(auto()) @map("_id") @db.ObjectId
     name            String
     description     String
+    // Legacy (dólares, Float). Se sigue escribiendo para poder hacer rollback;
+    // se eliminará en la fase "contract" cuando todo lea priceCents.
     price           Float
+    // Precio en centavos. Opcional hasta completar el backfill
+    // (scripts/migrate-fase-2.mjs); leer siempre con productPriceCents().
+    priceCents      Int?
     brand           String
     category        String
     inStock         Boolean

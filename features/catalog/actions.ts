@@ -8,14 +8,19 @@ import { prismaErrorCode } from "@/server/http";
 import { deleteImagesByUrl } from "@/server/storage/cloudinary";
 import { objectIdSchema } from "@/shared/validation";
 import { createProductSchema, updateStockSchema } from "./schemas";
+import { toCents } from "@/shared/money";
 
 function revalidateCatalog() {
   revalidatePath("/");
   revalidatePath("/admin/manage-products");
 }
 
-export const createProduct = adminAction(createProductSchema, async (input) => {
-  const product = await prisma.product.create({ data: input, select: { id: true } });
+export const createProduct = adminAction(createProductSchema, async ({ price, ...input }) => {
+  const product = await prisma.product.create({
+    // El formulario envía dólares; se guarda en centavos y también el legacy (rollback).
+    data: { ...input, priceCents: toCents(price), price },
+    select: { id: true },
+  });
   revalidateCatalog();
   return product;
 });

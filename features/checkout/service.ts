@@ -2,9 +2,9 @@ import "server-only";
 import type Stripe from "stripe";
 import prisma from "@/server/db";
 import { getStripe, STRIPE_MIN_AMOUNT_CENTS } from "@/server/payments/stripe";
-import { toCents } from "@/shared/money";
 import type { CartProduct } from "@/features/cart/types";
 import type { CartItemInput } from "./schemas";
+import { productPriceCents } from "@/features/catalog/price";
 
 const CURRENCY = "usd";
 const REUSABLE_INTENT_STATUSES: Stripe.PaymentIntent.Status[] = [
@@ -25,6 +25,7 @@ export async function buildOrderLines(items: CartItemInput[]): Promise<{ lines: 
   const products = await prisma.product.findMany({ where: { id: { in: ids } } });
   const byId = new Map(products.map((product) => [product.id, product]));
 
+  let amount = 0;
   const lines: CartProduct[] = items.map((item) => {
     const product = byId.get(item.id);
     if (!product) throw new CheckoutError(`El producto ${item.id} ya no existe`);
@@ -32,6 +33,8 @@ export async function buildOrderLines(items: CartItemInput[]): Promise<{ lines: 
 
     const selectedImg = product.images.find((img) => img.color === item.selectedImg.color);
     if (!selectedImg) throw new CheckoutError(`El color seleccionado de "${product.name}" no está disponible`);
+
+    amount += productPriceCents(product) * item.quantity;
 
     return {
       id: product.id,
@@ -45,7 +48,6 @@ export async function buildOrderLines(items: CartItemInput[]): Promise<{ lines: 
     };
   });
 
-  const amount = lines.reduce((acc, line) => acc + toCents(line.price) * line.quantity, 0);
   return { lines, amount };
 }
 

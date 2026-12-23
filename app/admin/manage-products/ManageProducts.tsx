@@ -1,8 +1,8 @@
 'use client';
 
-import { Product } from "@prisma/client";
+import type { CatalogProduct } from "@/features/catalog/types";
 import { DataGrid, GridColDef } from "@mui/x-data-grid";
-import FormatPrices from "@/utils/FormatPrices";
+import { formatCents } from "@/shared/money";
 import Heading from "@/app/components/Heading";
 import Status from "@/app/components/Status";
 import { MdClose, MdDone, MdCached, MdRemoveRedEye, MdDelete } from "react-icons/md";
@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 import { deleteProduct, setProductStock } from "@/features/catalog/actions";
 
 interface ManageProductsProps{
-    products: Product[]
+    products: CatalogProduct[]
 }
 
 type RowData = {
@@ -36,7 +36,7 @@ const ManageProductsClient = ({ products }: ManageProductsProps)=>{
             return{
                 id: product.id,
                 name: product.name,
-                price: FormatPrices(product.price),
+                price: formatCents(product.priceCents),
                 category: product.category,
                 brand: product.brand,
                 inStock: product.inStock,

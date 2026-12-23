@@ -4,11 +4,6 @@ import { NextResponse } from "next/server";
 import { jsonError, parseBody, prismaErrorCode } from "@/libs/api";
 import { registerSchema } from "@/libs/validation";
 
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "")
-  .split(",")
-  .map((email) => email.trim().toLowerCase())
-  .filter(Boolean);
-
 export async function POST(req: Request) {
   const body = await parseBody(req, registerSchema);
   if (body.error) return body.error;
@@ -28,7 +23,8 @@ export async function POST(req: Request) {
         name,
         email,
         hashedPassword,
-        role: ADMIN_EMAILS.includes(email) ? "ADMIN" : "USER",
+        // Siempre USER: este email no está verificado. Ver libs/admin.ts.
+        role: "USER",
       },
       // Nunca devolver hashedPassword ni datos internos.
       select: { id: true, name: true, email: true },

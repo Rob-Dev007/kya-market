@@ -2,13 +2,19 @@ import Container from "../Container";
 import Link from "next/link";
 import CartCount from "./CartCount";
 import UserMenu from "./UserMenu"
-import { getCurrentUser } from "@/actions/getCurrentUser";
+import { getCurrentUser } from "@/server/auth/session";
 import Categories from "./Categories";
 import SearchBar from "./SearchBar";
 
 const NavBar = async ()=>{
 
-    const currentUser = await getCurrentUser();
+    // Degradación explícita y solo aquí: si la sesión no se puede resolver, el
+    // catálogo sigue navegable con el menú de "sesión cerrada". Las páginas y
+    // acciones que dependen del usuario sí dejan propagar el error.
+    const currentUser = await getCurrentUser().catch((error) => {
+        console.error("[Navbar] No se pudo resolver la sesión", error);
+        return null;
+    });
 
     return(
         <div className="sticky top-0 w-full bg-gradient-to-tr from-fuchsia-500 to-purple-500 z-30 shadow-md text-gray-100">

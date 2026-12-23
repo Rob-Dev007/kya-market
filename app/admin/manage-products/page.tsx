@@ -1,5 +1,5 @@
-import { getCurrentUser } from "@/actions/getCurrentUser";
-import getProducts from "@/actions/getProducts";
+import { getCurrentUser } from "@/server/auth/session";
+import { getProducts } from "@/features/catalog/queries";
 import Container from "@/app/components/Container";
 import NullData from "@/app/components/NullData";
 import ManageProductsClient from "./ManageProducts";

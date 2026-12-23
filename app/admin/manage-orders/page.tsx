@@ -1,8 +1,8 @@
 import ManageOrdersClient from "./ManageOrdersClient";
-import { getCurrentUser } from "@/actions/getCurrentUser";
+import { getCurrentUser } from "@/server/auth/session";
 import NullData from "@/app/components/NullData";
 import Container from "@/app/components/Container";
-import getOrders from "@/actions/getOrders";
+import { getOrders } from "@/features/orders/queries";
 
 
 const ManageOrders = async()=>{

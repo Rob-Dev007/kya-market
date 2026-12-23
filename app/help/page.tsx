@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 const tabs = [
   { id: "contacto", label: "Contáctanos" },
@@ -8,15 +8,30 @@ const tabs = [
   { id: "reclamos", label: "Reclamos y reposiciones" },
 ];
 
-export default function AyudaPage() {
-  const [activeTab, setActiveTab] = useState("contacto");
+const DEFAULT_TAB = "contacto";
+const HASH_EVENT = "help:hashchange";
 
-  useEffect(() => {
-    const hash = window.location.hash.replace("#", "");
-    if (tabs.find((tab) => tab.id === hash)) {
-      setActiveTab(hash);
-    }
-  }, []);
+/** El hash de la URL es la fuente de verdad: enlaces como /help#reclamos abren esa pestaña. */
+function subscribeToHash(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  window.addEventListener(HASH_EVENT, onChange);
+  return () => {
+    window.removeEventListener("hashchange", onChange);
+    window.removeEventListener(HASH_EVENT, onChange);
+  };
+}
+
+const readHash = () => window.location.hash.replace("#", "");
+
+function setActiveTab(id: string) {
+  // replaceState no añade entradas al historial ni salta en la página.
+  window.history.replaceState(null, "", `#${id}`);
+  window.dispatchEvent(new Event(HASH_EVENT));
+}
+
+export default function AyudaPage() {
+  const hash = useSyncExternalStore(subscribeToHash, readHash, () => "");
+  const activeTab = tabs.some((tab) => tab.id === hash) ? hash : DEFAULT_TAB;
 
   return (
     <main className="px-4 py-12 max-w-4xl mx-auto">

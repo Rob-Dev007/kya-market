@@ -3,7 +3,6 @@ import localFont from "next/font/local";
 import "./globals.css";
 import NavBar from "./components/nav/Navbar";
 import Footer from "./components/footer/Footer";
-import CartProvider from "@/providers/CartProvider";
 import { Toaster } from "react-hot-toast";
 
 const poppins = localFont({
@@ -48,15 +47,13 @@ export default async function RootLayout({
           } 
         }}
         />
-        <CartProvider>
-          <div className="flex flex-col min-h-screen">
-            <NavBar />
-            <main className="flex-grow">
-              {children}
-            </main>
-            <Footer />
-          </div>
-        </CartProvider>
+        <div className="flex flex-col min-h-screen">
+          <NavBar />
+          <main className="flex-grow">
+            {children}
+          </main>
+          <Footer />
+        </div>
       </body>
     </html>
   );

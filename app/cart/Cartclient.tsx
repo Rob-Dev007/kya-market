@@ -7,7 +7,10 @@ import Heading from "../components/Heading";
 import Button from "../components/button";
 import ItemContent from "./ItemContent";
 import { SafeUser } from "@/types";
-import { useRouter } from "next/dist/client/components/navigation";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { toast } from "react-hot-toast";
+import { syncCartWithServer } from "@/features/cart/sync";
 import formatPrices from "@/utils/FormatPrices";
 
 interface CartClientProps {
@@ -20,6 +23,23 @@ const CartClient = ({ currentUser }: CartClientProps)=>{
     const { cartProducts, handleClearCart, cartTotalAmount } = UseCart();
 
     const router = useRouter();
+
+    // Al abrir el carrito se actualizan precios y disponibilidad con el servidor.
+    const cartIds = cartProducts?.map((item) => item.id).join(",") ?? "";
+    useEffect(()=>{
+        if(!cartIds) return;
+        let active = true;
+        syncCartWithServer().then((summary)=>{
+            if(!active || !summary) return;
+            if(summary.removed.length > 0){
+                toast.error(`Ya no disponible y retirado del carrito: ${summary.removed.join(", ")}`);
+            }
+            if(summary.repriced.length > 0){
+                toast(`Precio actualizado: ${summary.repriced.join(", ")}`);
+            }
+        });
+        return ()=>{ active = false; };
+    }, [cartIds]);
 
     const handleCheckout = () => {
         if (currentUser) {

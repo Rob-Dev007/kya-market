@@ -8,13 +8,15 @@ import { UseCart } from "@/hooks/useCart";
 import { Rating } from "@mui/material";
 import { Product } from "@prisma/client";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { MdCheckCircle } from "react-icons/md";
+import type { CartProduct, SelectedImg } from "@/features/cart/types";
+import { MAX_QUANTITY, MIN_QUANTITY } from "@/features/cart/reducer";
 
 
 interface ProductProps {
     product: Product & {
-        images: SelectedImgType[],
+        images: SelectedImg[],
         reviews: {
           rating: number,
           comment: string
@@ -22,29 +24,14 @@ interface ProductProps {
         inStock: boolean
       }
 }
-
-export type productCartType =  {
-    id: string,
-    name: string,
-    description: string,
-    category: string,
-    brand: string,
-    selectedImg: SelectedImgType,
-    quantity: number,
-    price: number
+/** Definido fuera del componente: crearlo en cada render reinicia su estado y el de sus hijos. */
+const Horizontal = ()=>{
+    return <hr className="w-[30%] my-2"/>
 }
-
-export type SelectedImgType = {
-    color: string,
-    colorCode: string,
-    image: string
-}
-
 
 const ProductDetails = ({ product }: ProductProps)=>{
     const { handleAddCart, cartProducts } = UseCart();
-    const [ isProductInCart, setIsProductInCart ] = useState(false);
-    const [ cartProduct, setCartProduct ] = useState<productCartType>({
+    const [ cartProduct, setCartProduct ] = useState<CartProduct>({
         id: product.id,
         name: product.name,
         description: product.description,
@@ -57,51 +44,26 @@ const ProductDetails = ({ product }: ProductProps)=>{
 
     const router = useRouter();
 
-    useEffect(()=>{
-        setIsProductInCart(false);
+    // Estado derivado: se calcula al renderizar, sin un efecto que lo sincronice.
+    const isProductInCart = cartProducts?.some((item)=> item.id === product.id) ?? false;
 
-        if(cartProducts){
-            const existIndex = cartProducts.findIndex((item)=> item.id === product.id);
-
-            if(existIndex > -1){
-                setIsProductInCart(true);
-            }
-        }
-    },[cartProducts, product.id])
-
-    const Horizontal = ()=>{
-        return <hr className="w-[30%] my-2"/>
-    }
-
-    const productRating = 
-        product.reviews.reduce((acc,item)=>
-            item.rating + acc, 0)/product.reviews.length
+    // Sin reviews, 0/0 daba NaN y el componente Rating recibía un valor inválido.
+    const productRating = product.reviews.length > 0
+        ? product.reviews.reduce((acc, item)=> item.rating + acc, 0) / product.reviews.length
+        : 0
     
-    const handleColorSelected =  useCallback((value: SelectedImgType)=>{
-        setCartProduct((prev)=>{
-            return {...prev, selectedImg: value}
-        })
-    },[]);
+    // Sin useCallback: los hijos no están memoizados, así que no evitaba ningún render.
+    const handleColorSelected = (value: SelectedImg)=>{
+        setCartProduct((prev)=> ({ ...prev, selectedImg: value }));
+    };
 
-    const handleQtyIncrease = useCallback(()=>{
-        
-        setCartProduct((prev)=>{
-            if(prev.quantity >= 99){
-                return prev;
-            }
-            return { ...prev, quantity: prev.quantity + 1}
-        });
-    },[]);
+    const handleQtyIncrease = ()=>{
+        setCartProduct((prev)=> prev.quantity >= MAX_QUANTITY ? prev : { ...prev, quantity: prev.quantity + 1 });
+    };
 
-    const handleQtyDecrease = useCallback(()=>{
-       
-        setCartProduct((prev)=>{
-            if(prev.quantity <= 1){
-                return prev;
-            }
-            return { ...prev, quantity: prev.quantity - 1 }
-        });
-    },[]);
+    const handleQtyDecrease = ()=>{
+        setCartProduct((prev)=> prev.quantity <= MIN_QUANTITY ? prev : { ...prev, quantity: prev.quantity - 1 });
+    };
 
     return(
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">

@@ -1,7 +1,7 @@
-import { SelectedImgType } from "@/app/producto/[productId]/ProductDetails";
+import type { SelectedImg } from "@/features/cart/types";
 
 export interface ProductType {
   id: string;
   name: string;
-  images: SelectedImgType[];
+  images: SelectedImg[];
 }

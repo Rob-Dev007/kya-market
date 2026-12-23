@@ -14,9 +14,11 @@ import { SafeUser } from "@/types";
 
 interface LoginFormProps{
     currentUser : SafeUser | null
+    /** Ruta interna ya validada en el servidor (safeRedirectPath). */
+    redirectTo : string
 }
 
-const LoginForm = ({ currentUser }: LoginFormProps)=>{
+const LoginForm = ({ currentUser, redirectTo }: LoginFormProps)=>{
 
     const [ isLoading, setIsLoading ] = useState(false);
     const { register, handleSubmit, formState: {errors} } = useForm<FieldValues>({
@@ -30,10 +32,10 @@ const LoginForm = ({ currentUser }: LoginFormProps)=>{
 
     useEffect(()=>{
         if(currentUser){
-            router.push('/cart')
+            router.push(redirectTo)
             router.refresh()
         }
-    }, [])
+    }, [currentUser, redirectTo, router])
 
     const onSubmit: SubmitHandler<FieldValues> = (data)=>{
         setIsLoading(true);
@@ -44,7 +46,7 @@ const LoginForm = ({ currentUser }: LoginFormProps)=>{
             setIsLoading(false)
 
             if(callback?.ok){
-                router.push('/cart')
+                router.push(redirectTo)
                 router.refresh()
                 toast.success('Sesión iniciada')
             }
@@ -62,7 +64,7 @@ const LoginForm = ({ currentUser }: LoginFormProps)=>{
     return(
         <>
             <Heading title="Inicia sesión y realiza compras online"/>
-            <Button outline label="Inicia sesión con tu cuenta Google" icon={ AiOutlineGoogle } onclick={()=>{ signIn('google') }}/>
+            <Button outline label="Inicia sesión con tu cuenta Google" icon={ AiOutlineGoogle } onclick={()=>{ signIn('google', { callbackUrl: redirectTo }) }}/>
             <hr className="bg-slate w-full h-px" />
             <Input 
                 id="email"

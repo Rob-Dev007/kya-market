@@ -1,10 +1,10 @@
 "use client"
 
-import { productCartType } from "@/app/producto/[productId]/ProductDetails";
+import type { CartProduct } from "@/features/cart/types";
 
 interface SetQuantityProps{
     cartCounter? : boolean,
-    cartProduct: productCartType,
+    cartProduct: CartProduct,
     handleQtyIncrease : () => void,
     handleQtyDecrease : () => void,
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { ImageType } from "@/app/admin/add-products/addProductsForm";
-import { useState, useEffect, useCallback } from "react"
+import { useState, useCallback } from "react"
 import SelectImage from "./SelectImage";
 import Button from "../button";
 
@@ -17,12 +17,16 @@ const SelectColor = ({ item, addImageToState, removeImageFromState, isProductCre
     const [ isSelected, setIsSelected ] = useState(false);
     const [ file, setFile ] = useState<File | null>(null);
 
-    useEffect(()=>{
+    // Reinicio al crear el producto: se ajusta el estado durante el render cuando cambia
+    // la prop (patrón recomendado por React), en lugar de un efecto con setState.
+    const [ prevIsProductCreated, setPrevIsProductCreated ] = useState(isProductCreated);
+    if(isProductCreated !== prevIsProductCreated){
+        setPrevIsProductCreated(isProductCreated);
         if(isProductCreated){
             setIsSelected(false);
             setFile(null);
         }
-    },[isProductCreated])
+    }
 
     const handleFileChange = useCallback((value: File)=>{
         setFile(value);
@@ -36,7 +40,7 @@ const SelectColor = ({ item, addImageToState, removeImageFromState, isProductCre
             setFile(null);
             removeImageFromState(item);
         }
-    }, [])
+    }, [removeImageFromState, item])
 
     return(
         <div className="grid md:grid-cols-2 overflow-y-auto border-b-[1.2px] border-fuchsia-500 items-center">

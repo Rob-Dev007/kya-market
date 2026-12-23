@@ -1,8 +1,8 @@
 import Container from "@/app/components/Container";
 import OrderDetail from "./OrderDetails";
-import getOrderById from "@/actions/getOrderById";
+import { getOrderById } from "@/features/orders/queries";
 import NullData from "@/app/components/NullData";
-import { getCurrentUser } from "@/actions/getCurrentUser";
+import { getCurrentUser } from "@/server/auth/session";
 import { redirect } from "next/navigation";
 
 interface PageProps {

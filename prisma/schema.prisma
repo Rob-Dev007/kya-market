@@ -117,3 +117,14 @@ enum Role{
     USER 
     ADMIN
 }
+// Eventos de Stripe: garantiza que cada evento se procese una sola vez.
+// "processing" con lockedAt antiguo = la ejecución murió (p. ej. timeout) y puede reintentarse.
+model ProcessedEvent {
+    id          String   @id @default(auto()) @map("_id") @db.ObjectId
+    eventId     String   @unique
+    type        String
+    status      String   @default("processing") // processing | done
+    lockedAt    DateTime @default(now())
+    createdAt   DateTime @default(now())
+    processedAt DateTime?
+}

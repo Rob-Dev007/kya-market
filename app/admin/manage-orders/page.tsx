@@ -7,13 +7,13 @@ import getOrders from "@/actions/getOrders";
 
 const ManageOrders = async()=>{
 
-    const orders = await getOrders();
-    console.log("ORDERS:", orders);
     const currentUser =  await getCurrentUser();
 
     if(!currentUser || currentUser.role !== 'ADMIN'){
         return <NullData title='Acceso denegado'/>
     }
+
+    const orders = await getOrders();
 
     return(
         <div className="pt-8">

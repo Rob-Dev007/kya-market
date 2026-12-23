@@ -6,12 +6,13 @@ import ManageProductsClient from "./ManageProducts";
 
 const ManageProducts = async () =>{
 
-    const products = await getProducts({ category: null, searchTerm: '' });
     const currentUser = await getCurrentUser();
 
-    if(!currentUser || currentUser?.role !== 'ADMIN'){
-        return <NullData title="Ocurrió un error, lamentamos los inconvenientes."/>
+    if(!currentUser || currentUser.role !== 'ADMIN'){
+        return <NullData title="Acceso denegado"/>
     }
+
+    const products = await getProducts({ category: null, searchTerm: '' });
 
     return(
         <div className="mt-8">

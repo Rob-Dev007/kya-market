@@ -12,7 +12,7 @@ import { useState } from "react";
 import { MdCheckCircle } from "react-icons/md";
 import type { CartProduct, SelectedImg } from "@/features/cart/types";
 import { MAX_QUANTITY, MIN_QUANTITY } from "@/features/cart/reducer";
-import { isVariantAvailable, variantMaxQuantity } from "@/features/catalog/variants";
+import { isVariantAvailable, variantMaxQuantity, type CatalogVariant } from "@/features/catalog/variants";
 
 
 interface ProductProps {
@@ -23,10 +23,8 @@ const Horizontal = ()=>{
     return <hr className="w-[30%] my-2"/>
 }
 
-const ProductDetails = ({ product }: ProductProps)=>{
+const PurchasableProduct = ({ product, initialVariant }: ProductProps & { initialVariant: CatalogVariant })=>{
     const { handleAddCart, cartProducts } = UseCart();
-    // Se preselecciona el primer color con stock.
-    const initialVariant = product.variants.find(isVariantAvailable) ?? product.variants[0];
     const [ cartProduct, setCartProduct ] = useState<CartProduct>({
         id: product.id,
         name: product.name,
@@ -135,6 +133,29 @@ const ProductDetails = ({ product }: ProductProps)=>{
         </div>
     )
 
+};
+
+/**
+ * Decide qué mostrar antes de usar ningún hook. Un producto sin variantes
+ * (p. ej. uno antiguo sin imágenes, que la migración no puede completar)
+ * no tiene color que preseleccionar ni imagen que mostrar.
+ */
+const ProductDetails = ({ product }: ProductProps)=>{
+    // Se preselecciona el primer color con stock.
+    const initialVariant = product.variants.find(isVariantAvailable) ?? product.variants[0];
+
+    if(!initialVariant){
+        return(
+            <div className="flex flex-col gap-2 max-w-[700px]">
+                <h2 className="text-3xl font-medium text-purple-600">{ product.name }</h2>
+                <div className="text-justify">{ product.description }</div>
+                <Horizontal />
+                <div className="text-red-400">Producto no disponible por el momento</div>
+            </div>
+        )
+    }
+
+    return <PurchasableProduct product={ product } initialVariant={ initialVariant }/>
 };
 
 export default ProductDetails;

@@ -34,6 +34,8 @@ export const createProductSchema = z.object({
 export const setVariantStockSchema = z.object({
   variantId: objectIdSchema,
   stock: stockSchema,
+  /** Stock que el admin estaba viendo: si cambió (p. ej. por una venta), no se sobrescribe. */
+  expectedStock: stockSchema,
 });
 
 export type CreateProductInput = z.infer<typeof createProductSchema>;

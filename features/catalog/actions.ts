@@ -10,7 +10,7 @@ import { objectIdSchema } from "@/shared/validation";
 import { createProductSchema, setVariantStockSchema } from "./schemas";
 import { toCents } from "@/shared/money";
 import { buildSku } from "./variants";
-import { syncProductInStock } from "./stock";
+import { setVariantStockIfUnchanged } from "./stock";
 
 function revalidateCatalog() {
   revalidatePath("/");
@@ -47,20 +47,14 @@ export const createProduct = adminAction(createProductSchema, async ({ price, va
   return product;
 });
 
-/** Fija el stock de un color. El inStock legacy del producto se recalcula en la misma transacción. */
-export const setVariantStock = adminAction(setVariantStockSchema, async ({ variantId, stock }) => {
-  try {
-    await prisma.$transaction(async (tx) => {
-      const variant = await tx.productVariant.update({
-        where: { id: variantId },
-        data: { stock },
-        select: { productId: true },
-      });
-      await syncProductInStock(tx, [variant.productId]);
-    });
-  } catch (error) {
-    if (prismaErrorCode(error) === "P2025") throw new ActionError("Variante no encontrada");
-    throw error;
+/** Fija el stock de un color sin pisar ventas concurrentes (ver setVariantStockIfUnchanged). */
+export const setVariantStock = adminAction(setVariantStockSchema, async ({ variantId, stock, expectedStock }) => {
+  const result = await setVariantStockIfUnchanged(variantId, stock, expectedStock);
+  if (result.status === "not-found") throw new ActionError("Variante no encontrada");
+  if (result.status === "conflict") {
+    throw new ActionError(
+      `El stock cambió a ${result.currentStock} mientras editabas (probablemente por una venta). Revisa el valor y vuelve a guardar.`
+    );
   }
   revalidateCatalog();
   return { variantId, stock };

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import type { CatalogProduct } from "@/features/catalog/types";
 import type { CatalogVariant } from "@/features/catalog/variants";
@@ -12,6 +13,7 @@ const MAX_STOCK = 100_000;
 const VariantRow = ({ variant }: { variant: CatalogVariant & { id: string } })=>{
     const [ value, setValue ] = useState(String(variant.stock ?? 0));
     const [ isSaving, setIsSaving ] = useState(false);
+    const router = useRouter();
 
     const parsed = Number(value);
     const isValid = value !== '' && Number.isInteger(parsed) && parsed >= 0 && parsed <= MAX_STOCK;
@@ -19,10 +21,15 @@ const VariantRow = ({ variant }: { variant: CatalogVariant & { id: string } })=>
 
     const handleSave = async ()=>{
         setIsSaving(true);
-        const result = await setVariantStock({ variantId: variant.id, stock: parsed });
+        const result = await setVariantStock({ variantId: variant.id, stock: parsed, expectedStock: variant.stock ?? 0 });
         setIsSaving(false);
-        if (result.ok) toast.success(`Stock de ${variant.color} actualizado`);
-        else toast.error(result.error);
+        if (result.ok) {
+            toast.success(`Stock de ${variant.color} actualizado`);
+        } else {
+            toast.error(result.error);
+            // Trae el stock actual: la key de la fila incluye el stock, así que se reinicia con el valor real.
+            router.refresh();
+        }
     }
 
     return(

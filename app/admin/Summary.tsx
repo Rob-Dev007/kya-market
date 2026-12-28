@@ -1,7 +1,7 @@
 import { Order, Product } from "@prisma/client";
 import Heading from "../components/Heading";
-import formatNumber from "@/utils/FormatNumber";
-import formatPrices from "@/utils/FormatPrices";
+import { formatNumber } from "@/shared/format";
+import { formatCents } from "@/shared/money";
 
 interface SummaryProps {
   orders: Order[];
@@ -16,16 +16,14 @@ type SummaryDataType = {
 };
 
 const Summary = ({ orders, products, users }: SummaryProps) => {
-  // Procesamos los datos directamente
-  const totalSale = orders.reduce((acc, item) => {
-    return item.status === "complete" ? acc + item.amount / 100 : acc;
-  }, 0);
+  // En centavos: se formatea solo al mostrar.
+  const totalSaleCents = orders.reduce((acc, item) => (item.status === "PAID" ? acc + item.amount : acc), 0);
 
-  const paidOrders = orders.filter((order) => order.status === "complete").length;
-  const unpaidOrders = orders.filter((order) => order.status === "pending").length;
+  const paidOrders = orders.filter((order) => order.status === "PAID").length;
+  const unpaidOrders = orders.filter((order) => order.status === "PENDING").length;
 
   const summaryData: SummaryDataType[] = [
-    { label: "Ventas totales", digit: totalSale, isCurrency: true },
+    { label: "Ventas totales", digit: totalSaleCents, isCurrency: true },
     { label: "Productos totales", digit: products.length },
     { label: "Ordenes totales", digit: orders.length },
     { label: "Ordenes pagadas", digit: paidOrders },
@@ -45,7 +43,7 @@ const Summary = ({ orders, products, users }: SummaryProps) => {
             className="rounded-xl border-2 p-4 flex flex-col items-center gap-2 transition"
           >
             <div className="text-xl md:text-4xl font-bold">
-              {item.isCurrency ? formatPrices(item.digit) : formatNumber(item.digit)}
+              {item.isCurrency ? formatCents(item.digit) : formatNumber(item.digit)}
             </div>
             <div>{item.label}</div>
           </div>

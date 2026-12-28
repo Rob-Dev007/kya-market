@@ -17,7 +17,8 @@ export type CartProduct = {
   brand: string;
   selectedImg: SelectedImg;
   quantity: number;
-  price: number;
+  /** Precio unitario en centavos. */
+  priceCents: number;
 };
 
 const isNonEmptyString = (value: unknown): value is string => typeof value === "string" && value.length > 0;
@@ -47,8 +48,19 @@ export function isCartProduct(value: unknown): value is CartProduct {
     Number.isInteger(item.quantity) &&
     (item.quantity as number) >= 1 &&
     (item.quantity as number) <= 99 &&
-    typeof item.price === "number" &&
-    Number.isFinite(item.price) &&
-    item.price >= 0
+    Number.isSafeInteger(item.priceCents) &&
+    (item.priceCents as number) >= 0
   );
+}
+
+/**
+ * Carritos guardados antes del paso a centavos tienen `price` en dólares.
+ * Se convierten en lugar de descartarlos para no vaciar el carrito del
+ * usuario; el sync con el servidor corrige el precio de todas formas.
+ */
+export function upgradeLegacyCartItem(value: unknown): unknown {
+  if (typeof value !== "object" || value === null) return value;
+  const { price, ...rest } = value as Record<string, unknown>;
+  if ("priceCents" in rest || typeof price !== "number" || !Number.isFinite(price) || price < 0) return value;
+  return { ...rest, priceCents: Math.round(price * 100) };
 }

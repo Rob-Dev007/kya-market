@@ -2,19 +2,18 @@
 
 import ActionsBtn from "@/app/components/ActionsBtn";
 import Heading from "@/app/components/Heading";
-import Status from "@/app/components/Status";
-import FormatPrices from "@/utils/FormatPrices";
+import { DeliveryStatusBadge, PaymentStatusBadge } from "@/app/components/orders/StatusBadges";
+import { formatCents } from "@/shared/money";
 import { GridColDef, DataGrid } from "@mui/x-data-grid";
-import { Order } from "@prisma/client";
+import type { DeliveryStatus, Order, OrderStatus } from "@prisma/client";
 import { AdminUser } from "@/types";
 import { updateDeliveryStatus } from "@/features/orders/actions";
 import moment from "moment";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { toast } from "react-hot-toast";
-import { GiStorkDelivery } from "react-icons/gi";
-import { MdAccessTimeFilled, MdDeliveryDining, MdDone, MdRemoveRedEye } from "react-icons/md";
 
+import { MdDeliveryDining, MdDone, MdRemoveRedEye } from "react-icons/md";
 
 interface ManageOrdersClientProps{
     orders : ExtendedOrder[];
@@ -28,9 +27,9 @@ type OrderRow = {
     id: string;
     customer: string | null;
     amount: string;
-    paymentStatus: string;
+    paymentStatus: OrderStatus;
     date: string;
-    deliveryStatus: string | null;
+    deliveryStatus: DeliveryStatus | null;
   };
 
 const ManageOrdersClient = ({ orders }: ManageOrdersClientProps) =>{
@@ -44,22 +43,22 @@ const ManageOrdersClient = ({ orders }: ManageOrdersClientProps) =>{
             return({
                 id: order.id,
                 customer : order.user.name,
-                amount : FormatPrices(order.amount /100),
+                amount : formatCents(order.amount),
                 paymentStatus : order.status,
                 date: moment(order.createDate).fromNow(),
-                deliveryStatus: order.deliveryStatus ?? 'pending'
+                deliveryStatus: order.deliveryStatus ?? 'PENDING'
             })
         })
     } 
 
     const handleDispatch = useCallback(async (id: string)=>{
-        const result = await updateDeliveryStatus({ id, deliveryStatus: 'dispatched' });
+        const result = await updateDeliveryStatus({ id, deliveryStatus: 'DISPATCHED' });
         if (result.ok) toast.success('Orden despachada');
         else toast.error(result.error);
     }, [])
 
     const handleDeliver = useCallback(async (id: string)=>{
-        const result = await updateDeliveryStatus({ id, deliveryStatus: 'delivered' });
+        const result = await updateDeliveryStatus({ id, deliveryStatus: 'DELIVERED' });
         if (result.ok) toast.success('Orden entregada');
         else toast.error(result.error);
     },[])
@@ -77,26 +76,14 @@ const ManageOrdersClient = ({ orders }: ManageOrdersClientProps) =>{
         headerName:'Estado de pago', 
         width:120,
         renderCell:(params)=>{
-            return(<div>{ params.row.paymentStatus === 'pending' ?
-            (<Status text="Pendiente" icon={ MdAccessTimeFilled } bg="bg-slate-200" color="text-slate-700"/>) :
-            params.row.paymentStatus  === 'complete' ?
-            (<Status text="Completado" icon={ MdDone } bg="bg-green-200" color="text-green-700"/>) :
-            (<></>) 
-        }</div>)
+            return <PaymentStatusBadge status={ params.row.paymentStatus }/>
         }},
         { field:'date', headerName:'Fecha', width:100 },
         { field:'deliveryStatus', 
         headerName:'Estado de entrega', 
         width:120,
         renderCell: (params)=>{
-            return(<div>{ params.row.deliveryStatus === 'pending' ? 
-            (<Status text="Pendiente" icon={ MdAccessTimeFilled } bg="bg-slate-200" color="text-slate-700"/>) :
-            params.row.deliveryStatus === 'dispatched' ? 
-            (<Status text="Despachado" icon={ GiStorkDelivery  } bg="bg-purple-200" color="text-purple-700"/>) :
-            params.row.deliveryStatus === 'delivered' ?
-            (<Status text="Entregado" icon={ MdDone } bg="bg-green-200" color="text-green-700"/>) :
-            (<></>)
-            } </div>)
+            return <DeliveryStatusBadge status={ params.row.deliveryStatus }/>
         }
         },
         { field:'actions', 
@@ -137,6 +124,5 @@ const ManageOrdersClient = ({ orders }: ManageOrdersClientProps) =>{
     )
 
 } 
-
 
 export default ManageOrdersClient

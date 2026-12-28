@@ -16,7 +16,7 @@ export async function getSalesLast7Days(): Promise<DailySales[]> {
   const orders = await prisma.order.findMany({
     where: {
       createDate: { gte: start.toDate(), lte: end.toDate() },
-      status: "complete",
+      status: "PAID",
     },
     select: { createDate: true, amount: true },
   });

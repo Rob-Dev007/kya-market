@@ -46,12 +46,38 @@ model Product {
     id              String @id @default(auto()) @map("_id") @db.ObjectId
     name            String
     description     String
+    // Legacy (dólares, Float). Se sigue escribiendo para poder hacer rollback;
+    // se eliminará en la fase "contract" cuando todo lea priceCents.
     price           Float
+    // Precio en centavos. Opcional hasta completar el backfill
+    // (scripts/migrate-fase-2.mjs); leer siempre con productPriceCents().
+    priceCents      Int?
     brand           String
     category        String
+    // Legacy: se mantiene sincronizado con las variantes (true si alguna
+    // tiene stock) para el código anterior y para poder hacer rollback.
     inStock         Boolean
+    // Galería. El stock por color vive en ProductVariant.
     images          Image[]
     reviews         Review[]
+    variants        ProductVariant[]
+}
+
+// Una variante por color, con su propio stock. Colección aparte (no un tipo
+// compuesto) para poder descontar stock de forma atómica con updateMany.
+// Productos anteriores se completan con scripts/migrate-fase-2.mjs.
+model ProductVariant {
+    id          String @id @default(auto()) @map("_id") @db.ObjectId
+    productId   String @db.ObjectId
+    sku         String @unique
+    color       String
+    colorCode   String
+    image       String
+    stock       Int    @default(0)
+
+    product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+    @@unique([productId, color])
 }
 
 model Review{
@@ -75,11 +101,15 @@ model Order {
     userId              String @db.ObjectId
     amount              Float
     currency            String
-    status              String
-    deliveryStatus      String?
+    status              OrderStatus @default(PENDING)
+    deliveryStatus      DeliveryStatus? @default(PENDING)
     createDate          DateTime @default(now())
     paymentIntentId     String @unique
+    // Legacy (precios en dólares). Se sigue escribiendo para el código
+    // anterior y el rollback; leer siempre con orderLines().
     products            productCartType[]
+    // Snapshot inmutable de lo comprado, con precios en centavos.
+    items               OrderLine[]
     address             Address?
     image               Image?
 
@@ -98,6 +128,23 @@ type productCartType{
     price           Float
 }
 
+// Lo que se compró tal como era al comprarlo: si el producto cambia de
+// precio o nombre, o se borra, la orden no cambia.
+type OrderLine {
+    productId       String  @db.ObjectId
+    // null: el producto aún no tenía variantes (sin migrar) al comprarlo.
+    variantId       String? @db.ObjectId
+    sku             String?
+    name            String
+    brand           String
+    category        String
+    color           String
+    colorCode       String
+    image           String
+    quantity        Int
+    unitPriceCents  Int
+}
+
 type Image{
     color       String
     colorCode   String
@@ -111,6 +158,24 @@ type Address{
     line1           String
     line2           String?
     postal_code     String
+}
+
+// Los valores se guardan con @map: la BD conserva los strings históricos
+// ("pending", "complete"…), así no hace falta migrar datos y el código
+// anterior sigue funcionando durante el despliegue.
+// Antes de desplegar: node scripts/check-enum-values.mjs
+enum OrderStatus {
+    PENDING         @map("pending")
+    PAID            @map("complete")
+    AMOUNT_MISMATCH @map("amount_mismatch")
+    // Pagada sin stock suficiente al confirmarse: se reembolsó automáticamente.
+    REFUNDED        @map("refunded")
+}
+
+enum DeliveryStatus {
+    PENDING    @map("pending")
+    DISPATCHED @map("dispatched")
+    DELIVERED  @map("delivered")
 }
 
 enum Role{

@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { toast } from "react-hot-toast";
 import { syncCartWithServer } from "@/features/cart/sync";
-import formatPrices from "@/utils/FormatPrices";
+import { formatCents } from "@/shared/money";
 
 interface CartClientProps {
     currentUser : SafeUser | null | undefined
@@ -85,7 +85,7 @@ const CartClient = ({ currentUser }: CartClientProps)=>{
                 <div className="flex flex-col gap-2 text-sm">
                     <div className="font-semibold flex justify-between text-base w-full">
                         <span >Subtotal</span>
-                        <span>{ formatPrices(cartTotalAmount) }</span>
+                        <span>{ formatCents(cartTotalAmount) }</span>
                     </div>
                     <p>Calculando envio a domicilo del producto</p>
                     <Button 

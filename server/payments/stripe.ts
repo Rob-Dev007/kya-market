@@ -12,8 +12,5 @@ export function getStripe(): Stripe {
   return client;
 }
 
-/** Convierte dólares a centavos sin errores de punto flotante (102.99 → 10299). */
-export const toCents = (amount: number) => Math.round(amount * 100);
-
 /** Mínimo que Stripe acepta para USD. */
 export const STRIPE_MIN_AMOUNT_CENTS = 50;

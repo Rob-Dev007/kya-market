@@ -6,30 +6,24 @@ import SetColor from "@/app/components/products/SetColor";
 import SetQuantity from "@/app/components/products/setQuantity";
 import { UseCart } from "@/hooks/useCart";
 import { Rating } from "@mui/material";
-import { Product } from "@prisma/client";
+import type { ProductWithReviews } from "@/features/catalog/types";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MdCheckCircle } from "react-icons/md";
 import type { CartProduct, SelectedImg } from "@/features/cart/types";
 import { MAX_QUANTITY, MIN_QUANTITY } from "@/features/cart/reducer";
+import { isVariantAvailable, variantMaxQuantity, type CatalogVariant } from "@/features/catalog/variants";
 
 
 interface ProductProps {
-    product: Product & {
-        images: SelectedImg[],
-        reviews: {
-          rating: number,
-          comment: string
-        }[],
-        inStock: boolean
-      }
+    product: ProductWithReviews
 }
 /** Definido fuera del componente: crearlo en cada render reinicia su estado y el de sus hijos. */
 const Horizontal = ()=>{
     return <hr className="w-[30%] my-2"/>
 }
 
-const ProductDetails = ({ product }: ProductProps)=>{
+const PurchasableProduct = ({ product, initialVariant }: ProductProps & { initialVariant: CatalogVariant })=>{
     const { handleAddCart, cartProducts } = UseCart();
     const [ cartProduct, setCartProduct ] = useState<CartProduct>({
         id: product.id,
@@ -37,14 +31,21 @@ const ProductDetails = ({ product }: ProductProps)=>{
         description: product.description,
         category: product.category,
         brand: product.brand,
-        selectedImg: {...product.images[0]},
+        selectedImg: {
+            color: initialVariant.color,
+            colorCode: initialVariant.colorCode,
+            image: initialVariant.image,
+        },
         quantity: 1,
-        price: product.price
+        priceCents: product.priceCents
     })
 
     const router = useRouter();
 
     // Estado derivado: se calcula al renderizar, sin un efecto que lo sincronice.
+    const selectedVariant = product.variants.find((variant)=> variant.color === cartProduct.selectedImg.color);
+    const maxQuantity = selectedVariant ? variantMaxQuantity(selectedVariant, MAX_QUANTITY) : 0;
+    const canBuy = maxQuantity >= MIN_QUANTITY;
     const isProductInCart = cartProducts?.some((item)=> item.id === product.id) ?? false;
 
     // Sin reviews, 0/0 daba NaN y el componente Rating recibía un valor inválido.
@@ -54,11 +55,14 @@ const ProductDetails = ({ product }: ProductProps)=>{
     
     // Sin useCallback: los hijos no están memoizados, así que no evitaba ningún render.
     const handleColorSelected = (value: SelectedImg)=>{
-        setCartProduct((prev)=> ({ ...prev, selectedImg: value }));
+        const variant = product.variants.find((item)=> item.color === value.color);
+        const max = variant ? variantMaxQuantity(variant, MAX_QUANTITY) : MAX_QUANTITY;
+        // La cantidad elegida no puede superar el stock del nuevo color.
+        setCartProduct((prev)=> ({ ...prev, selectedImg: value, quantity: Math.max(MIN_QUANTITY, Math.min(prev.quantity, max)) }));
     };
 
     const handleQtyIncrease = ()=>{
-        setCartProduct((prev)=> prev.quantity >= MAX_QUANTITY ? prev : { ...prev, quantity: prev.quantity + 1 });
+        setCartProduct((prev)=> prev.quantity >= maxQuantity ? prev : { ...prev, quantity: prev.quantity + 1 });
     };
 
     const handleQtyDecrease = ()=>{
@@ -85,8 +89,12 @@ const ProductDetails = ({ product }: ProductProps)=>{
                     <span className="font-semibold uppercase">Marca: </span>
                     { product.brand }
                 </div>
-                <div className={product.inStock ? 'text-teal-400' : 'text-red-400'}>
-                    { product.inStock ? 'En Stock' : 'Sin Stock'}
+                <div className={canBuy ? 'text-teal-400' : 'text-red-400'}>
+                    { !canBuy
+                        ? `Agotado en ${cartProduct.selectedImg.color}`
+                        : selectedVariant?.stock != null && selectedVariant.stock <= 5
+                            ? `¡Últimas ${selectedVariant.stock} unidades!`
+                            : 'En Stock' }
                 </div>
                 <Horizontal />
                 { isProductInCart ? 
@@ -102,7 +110,7 @@ const ProductDetails = ({ product }: ProductProps)=>{
                 
                 (<>
                     <SetColor 
-                    images={ product.images }
+                    variants={ product.variants }
                     cartProduct={ cartProduct }
                     handleColorSelected={ handleColorSelected }
                     />
@@ -114,7 +122,8 @@ const ProductDetails = ({ product }: ProductProps)=>{
                     />
                     <Horizontal />
                         <div className="max-w-[300px]">
-                            <Button label="Agregar al carrito"
+                            <Button label={ canBuy ? "Agregar al carrito" : "Agotado" }
+                            disabled={ !canBuy }
                             onclick={ ()=>handleAddCart(cartProduct) }
                         />
                         </div>
@@ -124,6 +133,29 @@ const ProductDetails = ({ product }: ProductProps)=>{
         </div>
     )
 
+};
+
+/**
+ * Decide qué mostrar antes de usar ningún hook. Un producto sin variantes
+ * (p. ej. uno antiguo sin imágenes, que la migración no puede completar)
+ * no tiene color que preseleccionar ni imagen que mostrar.
+ */
+const ProductDetails = ({ product }: ProductProps)=>{
+    // Se preselecciona el primer color con stock.
+    const initialVariant = product.variants.find(isVariantAvailable) ?? product.variants[0];
+
+    if(!initialVariant){
+        return(
+            <div className="flex flex-col gap-2 max-w-[700px]">
+                <h2 className="text-3xl font-medium text-purple-600">{ product.name }</h2>
+                <div className="text-justify">{ product.description }</div>
+                <Horizontal />
+                <div className="text-red-400">Producto no disponible por el momento</div>
+            </div>
+        )
+    }
+
+    return <PurchasableProduct product={ product } initialVariant={ initialVariant }/>
 };
 
 export default ProductDetails;

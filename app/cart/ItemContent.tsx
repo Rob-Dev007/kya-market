@@ -6,7 +6,7 @@ import { TruncarTextos } from "@/utils/truncarTexto";
 import Image from "next/image";
 import SetQuantity from "../components/products/setQuantity";
 import { UseCart } from "@/hooks/useCart";
-import formatPrices from "@/utils/FormatPrices";
+import { formatCents } from "@/shared/money";
 
 interface ItemContentProps{
     item: CartProduct,
@@ -36,9 +36,9 @@ const ItemContent = ({ item }: ItemContentProps)=>{
                     
                 </div>
             </div>
-            <div className="justify-self-center">{ formatPrices(item.price) }</div>
+            <div className="justify-self-center">{ formatCents(item.priceCents) }</div>
             <div className="justify-self-center">< SetQuantity cartCounter={true} cartProduct={item} handleQtyDecrease={()=>handleQtyDecrease(item)} handleQtyIncrease={()=>handleQtyIncrease(item)}/></div>
-            <div className="justify-self-end font-semibold">{formatPrices(item.price * item.quantity)}</div>
+            <div className="justify-self-end font-semibold">{ formatCents(item.priceCents * item.quantity) }</div>
         </div>
     )
 

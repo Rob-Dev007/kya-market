@@ -1,6 +1,6 @@
 'use client'
 
-import FormatPrices from "@/utils/FormatPrices";
+import { formatCents } from "@/shared/money";
 import { TruncarTextos } from "@/utils/truncarTexto";
 import { Rating } from "@mui/material";
 import Image from "next/image";
@@ -19,7 +19,7 @@ type ReviewType = {
   type ProductType = {
     id: string;
     name: string;
-    price: number;
+    priceCents: number;
     images: { image: string }[];
     reviews: ReviewType[];
   };
@@ -49,7 +49,7 @@ const ProductCard = ({ data }: productsProps)=>{
                 <div className="mt-4"> { TruncarTextos(data.name) } </div>
                 <div> <Rating value={ productRating } readOnly /> </div>
                 <div>{ data.reviews.length } reviews</div>
-                <div className="font-semibold">{ FormatPrices( data.price ) }</div>
+                <div className="font-semibold">{ formatCents( data.priceCents ) }</div>
             </div>
         </div>
     )

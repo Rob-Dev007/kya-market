@@ -1,19 +1,20 @@
 'use client';
 
-import { Product } from "@prisma/client";
+import type { CatalogProduct } from "@/features/catalog/types";
 import { DataGrid, GridColDef } from "@mui/x-data-grid";
-import FormatPrices from "@/utils/FormatPrices";
+import { formatCents } from "@/shared/money";
 import Heading from "@/app/components/Heading";
 import Status from "@/app/components/Status";
-import { MdClose, MdDone, MdCached, MdRemoveRedEye, MdDelete } from "react-icons/md";
+import { MdClose, MdDone, MdInventory, MdRemoveRedEye, MdDelete } from "react-icons/md";
 import ActionsBtn from "@/app/components/ActionsBtn";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { toast } from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { deleteProduct, setProductStock } from "@/features/catalog/actions";
+import { deleteProduct } from "@/features/catalog/actions";
+import VariantStockEditor from "./VariantStockEditor";
 
 interface ManageProductsProps{
-    products: Product[]
+    products: CatalogProduct[]
 }
 
 type RowData = {
@@ -23,11 +24,15 @@ type RowData = {
     category: string;
     brand: string;
     inStock: boolean;
+    /** Unidades totales; null si algún color no tiene stock conocido (producto sin migrar). */
+    units: number | null;
   };
 
 const ManageProductsClient = ({ products }: ManageProductsProps)=>{
 
     const router = useRouter();
+    const [ editingId, setEditingId ] = useState<string | null>(null);
+    const editingProduct = products.find((product)=> product.id === editingId);
 
     let rows: RowData[] = [];
 
@@ -36,19 +41,16 @@ const ManageProductsClient = ({ products }: ManageProductsProps)=>{
             return{
                 id: product.id,
                 name: product.name,
-                price: FormatPrices(product.price),
+                price: formatCents(product.priceCents),
                 category: product.category,
                 brand: product.brand,
                 inStock: product.inStock,
+                units: product.variants.every((variant)=> variant.stock !== null)
+                    ? product.variants.reduce((acc, variant)=> acc + (variant.stock ?? 0), 0)
+                    : null,
             }
         })
     }
-
-    const handleToggleStock = useCallback(async (id: string, inStock: boolean)=>{
-        const result = await setProductStock({ id, inStock: !inStock });
-        if (result.ok) toast.success('Estado del producto cambiado');
-        else toast.error(result.error);
-    }, [])
 
     // El servidor borra el producto, sus reviews y sus imágenes en Cloudinary.
     const handleDelete = useCallback(async (id: string)=>{
@@ -70,12 +72,13 @@ const ManageProductsClient = ({ products }: ManageProductsProps)=>{
         {field:'category', headerName:'Categoria', width:100},
         {field:'brand', headerName:'Marca', width:120},
         {field:'inStock', 
-        headerName:'En Stock', 
-        width:120, 
+        headerName:'Stock', 
+        width:140, 
         renderCell:(params)=>{
+            const units = params.row.units;
             return(
             <div>{ params.row.inStock === true ? 
-            <Status text='En stock' icon={ MdDone } bg="bg-teal-200" color="text-teal-700"/> : 
+            <Status text={ units === null ? 'En stock' : `${units} uds.` } icon={ MdDone } bg="bg-teal-200" color="text-teal-700"/> : 
             <Status text="Agotado" icon={ MdClose } bg="bg-rose-200" color='text-rose-700'/> 
             }</div>)
         }},
@@ -85,7 +88,7 @@ const ManageProductsClient = ({ products }: ManageProductsProps)=>{
         renderCell:(params)=>{
             return(
             <div className="flex justify-between items-center my-2 gap-4 w-full">
-                <ActionsBtn icon={ MdCached } onClick={ ()=>handleToggleStock(params.row.id, params.row.inStock) }/>
+                <ActionsBtn icon={ MdInventory } onClick={ ()=>setEditingId(params.row.id) }/>
                 <ActionsBtn icon={ MdDelete } onClick={ ()=>handleDelete(params.row.id) }/>
                 <ActionsBtn icon={ MdRemoveRedEye } onClick={ ()=> router.push(`/producto/${params.row.id}`) }/>
             </div>)
@@ -112,7 +115,9 @@ const ManageProductsClient = ({ products }: ManageProductsProps)=>{
                     disableRowSelectionOnClick
                 />
             </div>
-             
+            { editingProduct && (
+                <VariantStockEditor key={ editingProduct.id } product={ editingProduct } onClose={ ()=> setEditingId(null) }/>
+            )}
         </div>
     )
 }

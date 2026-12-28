@@ -3,7 +3,6 @@
 import Heading from "@/app/components/Heading";
 import Button from "@/app/components/button";
 import CategoryInput from "@/app/components/inputs/CategoryInput";
-import CustomCheckbox from "@/app/components/inputs/CustomCheckbox";
 import Input from "@/app/components/inputs/Input";
 import SelectColor from "@/app/components/inputs/SelectColor";
 import TextArea from "@/app/components/inputs/TextArea";
@@ -21,10 +20,14 @@ export type ImageType = {
     image: File | null
 }
 
-export type UploadedImageType = {
+/** Color elegido en el formulario: imagen por subir y stock inicial. */
+export type VariantDraft = ImageType & { stock: number }
+
+type UploadedVariant = {
     color: string,
     colorCode: string,
-    image: string
+    image: string,
+    stock: number
 }
 
 async function uploadImage(file: File): Promise<string> {
@@ -43,7 +46,7 @@ async function uploadImage(file: File): Promise<string> {
 const AddProductsForm = ()=>{
 
     const [ isLoading, setIsLoading ] = useState(false);
-    const [ images, setImages ] = useState<ImageType[] | null>();
+    const [ images, setImages ] = useState<VariantDraft[] | null>();
     const [ isProductCreated, setIsProductCreated ] = useState(false);
     const { register, handleSubmit, setValue, watch, reset, formState:{ errors } } = useForm<FieldValues>({
         defaultValues:{
@@ -51,7 +54,6 @@ const AddProductsForm = ()=>{
             description: '',
             brand: '',
             category: '',
-            inStock: false,
             images: [],
             price: '',
 
@@ -95,15 +97,16 @@ const AddProductsForm = ()=>{
 
         // Se sube cada imagen a Cloudinary. Si alguna falla se aborta todo:
         // antes el producto se creaba igual, solo con las imágenes que sí subieron.
-        let uploadedImages: UploadedImageType[];
+        let uploadedVariants: UploadedVariant[];
         try{
-            uploadedImages = await Promise.all(
-                (data.images as ImageType[])
+            uploadedVariants = await Promise.all(
+                (data.images as VariantDraft[])
                     .filter((item) => item.image)
                     .map(async (item) => ({
                         color: item.color,
                         colorCode: item.colorCode,
                         image: await uploadImage(item.image as File),
+                        stock: item.stock,
                     }))
             );
         }catch(error){
@@ -117,8 +120,7 @@ const AddProductsForm = ()=>{
             price: data.price,
             brand: data.brand,
             category: data.category,
-            inStock: data.inStock,
-            images: uploadedImages,
+            variants: uploadedVariants,
         });
         setIsLoading(false);
 
@@ -132,13 +134,14 @@ const AddProductsForm = ()=>{
 
     const category = watch('category');
 
-    const addImageToState = useCallback((value: ImageType)=>{
+    // Inserta o reemplaza el color: también se llama al cambiar el stock de un color ya elegido.
+    const addImageToState = useCallback((value: VariantDraft)=>{
         setImages((prev)=>{
             if(!prev){
                 return [value]
-            } 
+            }
 
-            return [...prev, value];
+            return [...prev.filter((item)=> item.color !== value.color), value];
         })
     },[])
     
@@ -159,7 +162,6 @@ const AddProductsForm = ()=>{
             <Input id="price" label="Precio" disabled={ isLoading } register={ register } errors={ errors } type="number" required/>
             <Input id="brand" label="Marca" disabled={ isLoading } register={ register } errors={ errors } type="checkout" required/>
             <TextArea id="description" label="Descripción" disabled={ isLoading } register={ register } errors={ errors } required/>
-            <CustomCheckbox id="inStock" label="Este producto esta en stock" disabled={ isLoading } register={ register } />
             <div className="w-full font-medium">
                 <div className="mb-2">Selecciona una categoria</div>
                 <div className="grid grid-cols-2 md:grid-cols-3 max-h-[50vh] overflow-y-auto gap-3">
@@ -182,7 +184,7 @@ const AddProductsForm = ()=>{
             </div>
             <div className="w-full flex flex-col flex-wrap gap-4">
                 <div>
-                    <div className="font-bold">Selecciona los colores disponibles del producto y sube las imagenes.</div>
+                    <div className="font-bold">Selecciona los colores disponibles del producto, sube las imagenes e indica el stock de cada color.</div>
                     <div>Selecciona un color para subir una imagen con el color seleccionado, de lo contrario los productos no tendran colores disponibles al momento de estar publicados</div>
                 </div>
                 <div className="grid md:grid-cols-2 gap-3">

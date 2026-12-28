@@ -4,7 +4,7 @@ import type { CartProduct } from "./types";
 export interface ServerProductInfo {
   id: string;
   name: string;
-  price: number;
+  priceCents: number;
   inStock: boolean;
   colors: string[];
 }
@@ -61,9 +61,9 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
           changed = true;
           return [];
         }
-        if (current.price === item.price && current.name === item.name) return [item];
+        if (current.priceCents === item.priceCents && current.name === item.name) return [item];
         changed = true;
-        return [{ ...item, price: current.price, name: current.name }];
+        return [{ ...item, priceCents: current.priceCents, name: current.name }];
       });
       return changed ? { ...state, items } : state;
     }
@@ -72,7 +72,7 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
 
 export function cartTotals(items: CartProduct[]) {
   return items.reduce(
-    (acc, item) => ({ qty: acc.qty + item.quantity, amount: acc.amount + item.price * item.quantity }),
+    (acc, item) => ({ qty: acc.qty + item.quantity, amount: acc.amount + item.priceCents * item.quantity }),
     { qty: 0, amount: 0 }
   );
 }

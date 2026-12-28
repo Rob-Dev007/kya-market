@@ -1,9 +1,11 @@
 import "server-only";
 import type Stripe from "stripe";
 import prisma from "@/server/db";
-import { getStripe, STRIPE_MIN_AMOUNT_CENTS, toCents } from "@/server/payments/stripe";
-import type { CartProduct } from "@/features/cart/types";
+import { getStripe, STRIPE_MIN_AMOUNT_CENTS } from "@/server/payments/stripe";
+import type { OrderLine, productCartType } from "@prisma/client";
 import type { CartItemInput } from "./schemas";
+import { productPriceCents } from "@/features/catalog/price";
+import { isVariantAvailable, resolveVariants } from "@/features/catalog/variants";
 
 const CURRENCY = "usd";
 const REUSABLE_INTENT_STATUSES: Stripe.PaymentIntent.Status[] = [
@@ -18,19 +20,56 @@ export class CheckoutError extends Error {}
 /**
  * Reconstruye el carrito a partir de la base de datos.
  * Los precios, nombres e imágenes del cliente se ignoran por completo.
+ *
+ * El stock se comprueba aquí para avisar pronto, pero no se reserva: el
+ * descuento atómico ocurre en el webhook al confirmarse el pago.
  */
-export async function buildOrderLines(items: CartItemInput[]): Promise<{ lines: CartProduct[]; amount: number }> {
+export async function buildOrderLines(
+  items: CartItemInput[]
+): Promise<{ lines: productCartType[]; orderItems: OrderLine[]; amount: number }> {
   const ids = [...new Set(items.map((item) => item.id))];
-  const products = await prisma.product.findMany({ where: { id: { in: ids } } });
+  const products = await prisma.product.findMany({ where: { id: { in: ids } }, include: { variants: true } });
   const byId = new Map(products.map((product) => [product.id, product]));
 
-  const lines: CartProduct[] = items.map((item) => {
+  // Cantidad pedida por producto+color: un cliente manipulado podría repetir
+  // la misma línea para esquivar la comprobación de stock.
+  const requested = new Map<string, number>();
+  for (const item of items) {
+    const key = `${item.id}:${item.selectedImg.color}`;
+    requested.set(key, (requested.get(key) ?? 0) + item.quantity);
+  }
+
+  let amount = 0;
+  const orderItems: OrderLine[] = [];
+  const lines: productCartType[] = items.map((item) => {
     const product = byId.get(item.id);
     if (!product) throw new CheckoutError(`El producto ${item.id} ya no existe`);
-    if (!product.inStock) throw new CheckoutError(`"${product.name}" está agotado`);
 
-    const selectedImg = product.images.find((img) => img.color === item.selectedImg.color);
-    if (!selectedImg) throw new CheckoutError(`El color seleccionado de "${product.name}" no está disponible`);
+    const color = item.selectedImg.color;
+    const variant = resolveVariants(product).find((candidate) => candidate.color === color);
+    if (!variant) throw new CheckoutError(`El color seleccionado de "${product.name}" no está disponible`);
+    if (!isVariantAvailable(variant)) throw new CheckoutError(`"${product.name}" está agotado en ${color}`);
+
+    const quantity = requested.get(`${item.id}:${color}`) ?? item.quantity;
+    if (variant.stock !== null && quantity > variant.stock) {
+      throw new CheckoutError(`Solo quedan ${variant.stock} unidades de "${product.name}" en ${color}`);
+    }
+
+    const selectedImg = { color: variant.color, colorCode: variant.colorCode, image: variant.image };
+    const unitPriceCents = productPriceCents(product);
+    amount += unitPriceCents * item.quantity;
+
+    orderItems.push({
+      productId: product.id,
+      variantId: variant.id,
+      sku: variant.sku,
+      name: product.name,
+      brand: product.brand,
+      category: product.category,
+      ...selectedImg,
+      quantity: item.quantity,
+      unitPriceCents,
+    });
 
     return {
       id: product.id,
@@ -40,12 +79,11 @@ export async function buildOrderLines(items: CartItemInput[]): Promise<{ lines: 
       brand: product.brand,
       selectedImg,
       quantity: item.quantity,
-      price: product.price,
+      price: product.price, // snapshot legacy en dólares: lo reemplaza Order.items
     };
   });
 
-  const amount = lines.reduce((acc, line) => acc + toCents(line.price) * line.quantity, 0);
-  return { lines, amount };
+  return { lines, orderItems, amount };
 }
 
 /**
@@ -54,7 +92,7 @@ export async function buildOrderLines(items: CartItemInput[]): Promise<{ lines: 
  */
 async function findReusableIntent(paymentIntentId: string, userId: string) {
   const order = await prisma.order.findFirst({
-    where: { paymentIntentId, userId, status: "pending" },
+    where: { paymentIntentId, userId, status: "PENDING" },
     select: { id: true },
   });
   if (!order) return null;
@@ -84,7 +122,7 @@ interface PrepareCheckoutInput {
  * monto distinto al de la orden sin que el webhook lo detecte.
  */
 export async function prepareCheckout({ userId, items, paymentIntentId }: PrepareCheckoutInput) {
-  const { lines, amount } = await buildOrderLines(items);
+  const { lines, orderItems, amount } = await buildOrderLines(items);
   if (amount < STRIPE_MIN_AMOUNT_CENTS) throw new CheckoutError("El monto mínimo de compra es $0.50");
 
   const stripe = getStripe();
@@ -97,7 +135,7 @@ export async function prepareCheckout({ userId, items, paymentIntentId }: Prepar
     // Si (2) falla, el cliente no obtiene client_secret; al reintentar se sincroniza.
     await prisma.order.update({
       where: { paymentIntentId: existing.id },
-      data: { amount, products: lines },
+      data: { amount, products: lines, items: orderItems },
     });
     intent = await stripe.paymentIntents.update(existing.id, { amount });
   } else {
@@ -114,10 +152,11 @@ export async function prepareCheckout({ userId, items, paymentIntentId }: Prepar
           user: { connect: { id: userId } },
           amount,
           currency: CURRENCY,
-          status: "pending",
-          deliveryStatus: "pending",
+          status: "PENDING",
+          deliveryStatus: "PENDING",
           paymentIntentId: intent.id,
           products: lines,
+          items: orderItems,
         },
       });
     } catch (error) {

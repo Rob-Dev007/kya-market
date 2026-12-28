@@ -1,5 +1,5 @@
 import { cartReducer, EMPTY_CART, type CartAction, type CartState } from "./reducer";
-import { isCartProduct } from "./types";
+import { isCartProduct, upgradeLegacyCartItem, type CartProduct } from "./types";
 
 /**
  * Store externo del carrito, persistido en localStorage y consumido con
@@ -28,11 +28,15 @@ function load(): CartState {
 
   // Se descartan los elementos inválidos y los ids duplicados en lugar de confiar en la forma.
   const seen = new Set<string>();
-  const items = (Array.isArray(stored) ? stored : []).filter((item) => {
-    if (!isCartProduct(item) || seen.has(item.id)) return false;
+  let upgraded = false;
+  const items: CartProduct[] = [];
+  for (const raw of Array.isArray(stored) ? stored : []) {
+    const item = upgradeLegacyCartItem(raw);
+    if (item !== raw) upgraded = true;
+    if (!isCartProduct(item) || seen.has(item.id)) continue;
     seen.add(item.id);
-    return true;
-  });
+    items.push(item);
+  }
 
   const state: CartState = {
     items,
@@ -40,7 +44,7 @@ function load(): CartState {
   };
 
   // Si hubo que limpiar algo, se reescribe el storage ya saneado.
-  if (Array.isArray(stored) && stored.length !== items.length) persist(state);
+  if (upgraded || (Array.isArray(stored) && stored.length !== items.length)) persist(state);
   return state;
 }
 

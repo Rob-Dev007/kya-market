@@ -4,24 +4,15 @@ import { z } from "zod";
 import prisma from "@/server/db";
 import { publicAction } from "@/server/actions";
 import { objectIdSchema } from "@/shared/validation";
+import type { ServerProductInfo } from "./reducer";
+import { cartProductInfoSelect, toCartProductInfo } from "./product-info";
 
-export interface CartProductInfo {
-  id: string;
-  name: string;
-  price: number;
-  inStock: boolean;
-  colors: string[];
-}
-
-/** Datos públicos y actuales de los productos del carrito (precio, stock, colores). */
+/** Datos públicos y actuales de los productos del carrito (precio, stock, colores con stock). */
 export const getCartProductsInfo = publicAction(
   z.object({ ids: z.array(objectIdSchema).max(50) }),
-  async ({ ids }): Promise<CartProductInfo[]> => {
+  async ({ ids }): Promise<ServerProductInfo[]> => {
     if (ids.length === 0) return [];
-    const products = await prisma.product.findMany({
-      where: { id: { in: ids } },
-      select: { id: true, name: true, price: true, inStock: true, images: { select: { color: true } } },
-    });
-    return products.map(({ images, ...product }) => ({ ...product, colors: images.map((img) => img.color) }));
+    const products = await prisma.product.findMany({ where: { id: { in: ids } }, select: cartProductInfoSelect });
+    return products.map(toCartProductInfo);
   }
 );

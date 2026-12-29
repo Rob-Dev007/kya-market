@@ -1,6 +1,7 @@
 import "server-only";
 import { v2 as cloudinary } from "cloudinary";
 import { env } from "@/server/env";
+import { reportError } from "@/server/observability";
 
 let configured = false;
 
@@ -60,6 +61,6 @@ export async function deleteImagesByUrl(urls: string[]): Promise<void> {
   try {
     await getCloudinary().api.delete_resources(publicIds, { resource_type: "image" });
   } catch (error) {
-    console.error("[cloudinary] No se pudieron borrar imágenes", { publicIds, error });
+    reportError("cloudinary", error, { reason: "No se pudieron borrar imágenes", publicIds });
   }
 }

@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { Ratelimit, type Duration } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { env } from "@/server/env";
+import { reportError, reportIncident } from "@/server/observability";
 
 export interface RateLimitResult {
   success: boolean;
@@ -65,7 +66,7 @@ function getRedis(): Redis | null {
   redis = url && token ? new Redis({ url, token }) : null;
   if (!redis && NODE_ENV === "production" && !warned) {
     warned = true;
-    console.error("[rate-limit] Sin UPSTASH_REDIS_REST_URL/TOKEN: el rate limiting en memoria NO protege en serverless");
+    reportIncident("rate-limit", "Sin UPSTASH_REDIS_REST_URL/TOKEN: el rate limiting en memoria NO protege en serverless");
   }
   return redis;
 }
@@ -87,7 +88,7 @@ export function failOpen(name: string, limiter: Limiter): Limiter {
       try {
         return await limiter.limit(key);
       } catch (error) {
-        console.error(`[rate-limit] Fallo del backend en "${name}": se deja pasar la petición`, error);
+        reportError("rate-limit", error, { reason: "Fallo del backend: se deja pasar la petición", limiter: name });
         return { success: true, reset: 0 };
       }
     },

@@ -5,6 +5,7 @@ import { getStripe } from "@/server/payments/stripe";
 import { jsonError, prismaErrorCode } from "@/server/http";
 import { env } from "@/server/env";
 import { fulfillPaidOrder, markOrderRefunded } from "@/features/orders/fulfillment";
+import { reportError, reportIncident } from "@/server/observability";
 
 type EventHandler = (event: Stripe.Event) => Promise<void>;
 
@@ -17,7 +18,7 @@ async function handlePaymentSucceeded(event: Stripe.Event) {
   });
 
   if (!order) {
-    console.error("[stripe-webhook] Pago sin orden asociada", { paymentIntentId: intent.id });
+    reportIncident("stripe-webhook", "Pago sin orden asociada", { paymentIntentId: intent.id });
     return;
   }
 
@@ -25,7 +26,7 @@ async function handlePaymentSucceeded(event: Stripe.Event) {
   // (orden primero, Stripe después) esto solo ocurre si de verdad se pagó un carrito
   // desactualizado: no se marca como pagada y queda para revisión o reembolso manual.
   if (intent.amount_received !== order.amount) {
-    console.error("[stripe-webhook] Monto cobrado distinto al de la orden", {
+    reportIncident("stripe-webhook", "Monto cobrado distinto al de la orden", {
       orderId: order.id,
       expected: order.amount,
       received: intent.amount_received,
@@ -52,10 +53,12 @@ async function handlePaymentSucceeded(event: Stripe.Event) {
   // Se cobró pero otro comprador se llevó las últimas unidades. Primero se
   // reembolsa y luego se marca: si marcar falla, el reintento de Stripe
   // vuelve aquí y la clave de idempotencia evita un segundo reembolso.
-  console.warn("[stripe-webhook] Sin stock al confirmar el pago: se reembolsa", {
-    orderId: order.id,
-    skus: result.skus,
-  });
+  reportIncident(
+    "stripe-webhook",
+    "Sin stock al confirmar el pago: se reembolsa",
+    { orderId: order.id, skus: result.skus },
+    "warning"
+  );
   await refundOnce(intent.id);
   await markOrderRefunded(order.id);
 }
@@ -124,6 +127,7 @@ export async function POST(req: Request) {
     // El body crudo es imprescindible para verificar la firma.
     event = getStripe().webhooks.constructEvent(await req.text(), signature, secret);
   } catch (error) {
+    // Solo consola: cualquiera puede enviar firmas falsas y agotaría la cuota de Sentry.
     console.error("[stripe-webhook] Firma inválida", error instanceof Error ? error.message : error);
     return jsonError("Firma inválida", 400);
   }
@@ -143,7 +147,7 @@ export async function POST(req: Request) {
     await prisma.processedEvent
       .update({ where: { eventId: event.id }, data: { lockedAt: new Date(0) } })
       .catch(() => undefined);
-    console.error("[stripe-webhook] Error procesando evento", { eventId: event.id, error });
+    reportError("stripe-webhook", error, { eventId: event.id, type: event.type });
     return jsonError("Error procesando el evento", 500);
   }
 

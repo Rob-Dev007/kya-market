@@ -1,10 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import type { CurrentUser } from "@/server/auth/session";
 
 const getCurrentUser = vi.fn<() => Promise<CurrentUser | null>>();
 vi.mock("@/server/auth/session", () => ({ getCurrentUser: () => getCurrentUser() }));
+
+const reportError = vi.fn();
+vi.mock("@/server/observability", () => ({ reportError: (...args: unknown[]) => reportError(...args) }));
 
 const { ActionError, adminAction, publicAction, userAction } = await import("./actions");
 
@@ -22,10 +25,6 @@ const user = (role: "USER" | "ADMIN"): CurrentUser => ({
 const schema = z.object({ qty: z.number().int().min(1) });
 
 describe("wrappers de Server Actions", () => {
-  beforeEach(() => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-  });
-
   it("publicAction no exige sesión y pasa el usuario (o null)", async () => {
     getCurrentUser.mockResolvedValue(null);
     const handler = vi.fn(async (_input: { qty: number }, ctx: { user: CurrentUser | null }) => ctx.user);
@@ -60,6 +59,7 @@ describe("wrappers de Server Actions", () => {
       throw new ActionError("Sin stock");
     })({ qty: 1 });
     expect(result).toEqual({ ok: false, error: "Sin stock" });
+    expect(reportError).not.toHaveBeenCalled(); // un error de negocio no es un incidente
   });
 
   it("oculta los errores inesperados al cliente", async () => {
@@ -68,6 +68,7 @@ describe("wrappers de Server Actions", () => {
       throw new Error("connection string mongodb://secreto");
     })({ qty: 1 });
     expect(result).toEqual({ ok: false, error: "Ocurrió un error inesperado, inténtalo de nuevo" });
+    expect(reportError).toHaveBeenCalledWith("server-action", expect.any(Error));
   });
 
   it("controla un fallo al resolver la sesión (BD caída)", async () => {

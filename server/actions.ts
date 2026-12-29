@@ -2,6 +2,7 @@ import "server-only";
 import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 import { getCurrentUser, type CurrentUser } from "@/server/auth/session";
+import { reportError } from "@/server/observability";
 
 /**
  * Las Server Actions son endpoints POST públicos: cualquiera puede invocarlas
@@ -52,7 +53,7 @@ function defineAction<A extends Access>(access: A) {
       } catch (error) {
         unstable_rethrow(error); // redirect() / notFound() deben propagarse a Next
         if (error instanceof ActionError) return { ok: false, error: error.message };
-        console.error("[server-action]", error);
+        reportError("server-action", error);
         return { ok: false, error: "Ocurrió un error inesperado, inténtalo de nuevo" };
       }
     };

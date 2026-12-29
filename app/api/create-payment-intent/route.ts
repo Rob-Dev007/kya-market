@@ -3,6 +3,7 @@ import { requireUser } from "@/server/guards";
 import { jsonError, parseBody } from "@/server/http";
 import { createPaymentIntentSchema } from "@/features/checkout/schemas";
 import { CheckoutError, prepareCheckout } from "@/features/checkout/service";
+import { reportError } from "@/server/observability";
 
 /**
  * Se mantiene como route handler (no Server Action): lo invoca un useEffect
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof CheckoutError) return jsonError(error.message, 409);
-    console.error("[create-payment-intent]", error instanceof Error ? error.message : error);
+    reportError("create-payment-intent", error);
     return jsonError("Ocurrió un error al procesar el pago", 500);
   }
 }

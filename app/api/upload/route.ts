@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/server/guards";
 import { jsonError } from "@/server/http";
 import { uploadImage } from "@/server/storage/cloudinary";
+import { reportError } from "@/server/observability";
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
     const url = await uploadImage(Buffer.from(await file.arrayBuffer()));
     return NextResponse.json({ url });
   } catch (error) {
-    console.error("[upload]", error);
+    reportError("upload", error);
     return jsonError("Error al subir la imagen", 502);
   }
 }

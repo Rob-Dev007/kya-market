@@ -37,3 +37,45 @@ describe("scrubEvent", () => {
     expect(anonymous.user).toBeUndefined();
   });
 });
+
+describe("scrubEvent: datos personales dentro de los mensajes", () => {
+  // Mensaje real de Prisma 6 ante un argumento inválido (igual con errorFormat "minimal").
+  const prismaMessage = [
+    "",
+    "Invalid `prisma.user.create()` invocation:",
+    "",
+    "{",
+    "  data: {",
+    '    email: "ana@test.local",',
+    '    hashedPassword: "$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy",',
+    '    role: "NOPE"',
+    "          ~~~~~~",
+    "  }",
+    "}",
+    "",
+    "Invalid value for argument `role`. Expected Role.",
+  ].join("\n");
+
+  it("elimina los argumentos de una consulta de Prisma y conserva el diagnóstico", () => {
+    const event = scrubEvent({ type: undefined, exception: { values: [{ type: "Error", value: prismaMessage }] } } as ErrorEvent);
+    const value = event.exception!.values![0].value!;
+
+    expect(value).not.toContain("ana@test.local");
+    expect(value).not.toContain("$2b$10$");
+    expect(value).toContain("Invalid `prisma.user.create()` invocation: [argumentos filtrados]");
+    expect(value).toContain("Invalid value for argument `role`. Expected Role.");
+  });
+
+  it("enmascara emails y hashes en el mensaje, las migas y el contexto extra", () => {
+    const event = scrubEvent({
+      type: undefined,
+      message: "Fallo al registrar ana@test.local",
+      breadcrumbs: [{ message: "login de Bob@Example.COM" }],
+      extra: { nested: { list: ["$2a$12$abcdefghijklmnopqrstuv", 42] }, orderId: "o1" },
+    } as ErrorEvent);
+
+    expect(event.message).toBe("Fallo al registrar [email]");
+    expect(event.breadcrumbs![0].message).toBe("login de [email]");
+    expect(event.extra).toEqual({ nested: { list: ["[hash]", 42] }, orderId: "o1" });
+  });
+});

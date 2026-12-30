@@ -14,8 +14,33 @@ const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 const SENSITIVE_HEADERS = ["cookie", "authorization", "stripe-signature", "x-forwarded-for", "x-real-ip"];
 
 /**
+ * Los errores de validación de Prisma incluyen en el mensaje los argumentos
+ * de la consulta (email, hash de la contraseña…) con cualquier errorFormat.
+ * Se elimina ese bloque y se enmascaran emails y hashes bcrypt sueltos.
+ */
+const PRISMA_ARGS = /(invocation:)\s*\n\{\n[\s\S]*?\n\}\n/g;
+const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+const BCRYPT_HASH = /\$2[abxy]?\$\d{2}\$[./A-Za-z0-9]+/g;
+
+export function redactText(text: string): string {
+  return text
+    .replace(PRISMA_ARGS, "$1 [argumentos filtrados]\n")
+    .replace(EMAIL, "[email]")
+    .replace(BCRYPT_HASH, "[hash]");
+}
+
+/** Aplica redactText a todos los strings de un valor (contexto extra), con profundidad acotada. */
+function redactDeep(value: unknown, depth = 0): unknown {
+  if (typeof value === "string") return redactText(value);
+  if (depth > 5 || value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map((item) => redactDeep(item, depth + 1));
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, redactDeep(item, depth + 1)]));
+}
+
+/**
  * Última barrera antes de enviar un evento: nunca salen cookies de sesión,
- * firmas de Stripe ni el email o la IP del usuario.
+ * firmas de Stripe, IPs, emails ni hashes de contraseñas, aunque vengan
+ * dentro del mensaje de una excepción.
  */
 export function scrubEvent(event: ErrorEvent): ErrorEvent {
   const headers = event.request?.headers;
@@ -26,6 +51,15 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
   }
   if (event.request) delete event.request.cookies;
   if (event.user) event.user = event.user.id ? { id: event.user.id } : undefined;
+
+  if (event.message) event.message = redactText(event.message);
+  for (const exception of event.exception?.values ?? []) {
+    if (exception.value) exception.value = redactText(exception.value);
+  }
+  for (const breadcrumb of event.breadcrumbs ?? []) {
+    if (breadcrumb.message) breadcrumb.message = redactText(breadcrumb.message);
+  }
+  if (event.extra) event.extra = redactDeep(event.extra) as ErrorEvent["extra"];
   return event;
 }
 

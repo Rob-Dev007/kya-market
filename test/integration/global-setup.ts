@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { TestProject } from "vitest/node";
+import { assertTestDatabase, TEST_DATABASE } from "./guard";
 
 declare module "vitest" {
   interface ProvidedContext {
@@ -15,7 +16,7 @@ declare module "vitest" {
  */
 export default async function setup(project: TestProject) {
   const replSet = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: "wiredTiger" } });
-  const databaseUrl = replSet.getUri("kya-test");
+  const databaseUrl = assertTestDatabase(replSet.getUri(TEST_DATABASE));
 
   execFileSync("npx", ["prisma", "db", "push", "--skip-generate"], {
     env: { ...process.env, DATABASE_URL: databaseUrl },

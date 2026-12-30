@@ -1,7 +1,9 @@
 import { afterAll, beforeEach, inject } from "vitest";
+import { assertTestDatabase } from "./guard";
 
-// Antes de importar nada que cree el PrismaClient.
-process.env.DATABASE_URL = inject("databaseUrl");
+// Antes de importar nada que cree el PrismaClient. Aborta si no es la base
+// efímera: el beforeEach de abajo vacía todas las colecciones.
+process.env.DATABASE_URL = assertTestDatabase(inject("databaseUrl"));
 
 const { default: prisma } = await import("@/server/db");
 

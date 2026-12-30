@@ -5,6 +5,7 @@ import UserMenu from "./UserMenu"
 import { getCurrentUser } from "@/server/auth/session";
 import Categories from "./Categories";
 import SearchBar from "./SearchBar";
+import { reportError } from "@/server/observability";
 
 const NavBar = async ()=>{
 
@@ -12,7 +13,7 @@ const NavBar = async ()=>{
     // catálogo sigue navegable con el menú de "sesión cerrada". Las páginas y
     // acciones que dependen del usuario sí dejan propagar el error.
     const currentUser = await getCurrentUser().catch((error) => {
-        console.error("[Navbar] No se pudo resolver la sesión", error);
+        reportError("navbar", error, { reason: "No se pudo resolver la sesión" });
         return null;
     });
 

@@ -1,5 +1,6 @@
 'use client';
 
+import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
 import Button from "./components/button";
 import Container from "./components/Container";
@@ -7,11 +8,13 @@ import Container from "./components/Container";
 /**
  * Error boundary de las rutas. Muestra un mensaje genérico (nunca el error
  * real, que puede contener detalles internos) y el `digest`, que permite
- * encontrar el error completo en los logs del servidor.
+ * encontrar el error completo en Sentry o en los logs del servidor.
  */
 export default function RouteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
     useEffect(() => {
+        // Siempre a la consola: con Sentry desactivado (sin DSN) captureException no hace nada.
         console.error(error);
+        Sentry.captureException(error);
     }, [error]);
 
     return (

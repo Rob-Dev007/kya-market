@@ -1,0 +1,15 @@
+version: 2
+updates:
+  # Las actions están fijadas por SHA: Dependabot propone el SHA nuevo.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

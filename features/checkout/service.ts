@@ -6,6 +6,7 @@ import type { OrderLine, productCartType } from "@prisma/client";
 import type { CartItemInput } from "./schemas";
 import { productPriceCents } from "@/features/catalog/price";
 import { isVariantAvailable, resolveVariants } from "@/features/catalog/variants";
+import { reportError } from "@/server/observability";
 
 const CURRENCY = "usd";
 const REUSABLE_INTENT_STATUSES: Stripe.PaymentIntent.Status[] = [
@@ -162,7 +163,7 @@ export async function prepareCheckout({ userId, items, paymentIntentId }: Prepar
     } catch (error) {
       // Sin orden no debe existir un intent cobrable: se cancela (best effort).
       await stripe.paymentIntents.cancel(intent.id).catch((cancelError) =>
-        console.error("[checkout] No se pudo cancelar intent huérfano", { paymentIntentId: intent.id, cancelError })
+        reportError("checkout", cancelError, { reason: "No se pudo cancelar un intent huérfano", paymentIntentId: intent.id })
       );
       throw error;
     }

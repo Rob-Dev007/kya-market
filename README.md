@@ -107,6 +107,45 @@ npm run dev
 
 ---
 
+## 🧪 Calidad
+
+### Tests
+
+```bash
+npm test                  # unitarios: funciones puras y wrappers, sin base de datos
+npm run test:integration  # integración contra un MongoDB efímero (mongodb-memory-server)
+npm run test:all          # ambos
+npm run test:coverage     # con cobertura
+```
+
+Los tests de integración levantan un replica set de MongoDB en memoria y crean los índices con `prisma db push`. No necesitan ninguna base de datos ni variable de entorno. La primera ejecución descarga el binario de `mongod` (unos 100 MB) a `~/.cache/mongodb-binaries`.
+
+Los tests van junto al código: `*.test.ts` para los unitarios y `*.int.test.ts` para los de integración.
+
+### CI
+
+En cada PR y en cada push a `main`, GitHub Actions ejecuta tres jobs en paralelo:
+
+- lint, typecheck y tests unitarios
+- tests de integración
+- build de producción, sin secretos
+
+La versión de Node sale de `.nvmrc`.
+
+### Monitorización de errores (Sentry)
+
+Sentry está desactivado mientras no se defina el DSN. Para activarlo, configura en Vercel:
+
+| Variable | Para qué |
+| --- | --- |
+| `NEXT_PUBLIC_SENTRY_DSN` | Activa el envío de errores desde el navegador y el servidor. No es secreta. |
+| `SENTRY_AUTH_TOKEN` | Sube los source maps en el build. Es secreta: configúrala solo en el entorno de build. |
+| `SENTRY_ORG`, `SENTRY_PROJECT` | Indican a qué proyecto se suben los source maps. |
+
+No se envían cookies, cabeceras de autenticación, firmas de Stripe, IPs ni emails. Del usuario solo se envía el id.
+
+---
+
 📌 Convención de commits
 
 Este proyecto sigue Conventional Commits, por ejemplo:

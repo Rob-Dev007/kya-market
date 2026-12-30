@@ -12,6 +12,8 @@ import Container from "./components/Container";
  */
 export default function RouteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
     useEffect(() => {
+        // Siempre a la consola: con Sentry desactivado (sin DSN) captureException no hace nada.
+        console.error(error);
         Sentry.captureException(error);
     }, [error]);
 

@@ -10,6 +10,8 @@ import { useEffect } from "react";
  */
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
     useEffect(() => {
+        // Siempre a la consola: con Sentry desactivado (sin DSN) captureException no hace nada.
+        console.error(error);
         Sentry.captureException(error);
     }, [error]);
 

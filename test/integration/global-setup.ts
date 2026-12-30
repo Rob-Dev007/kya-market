@@ -3,6 +3,8 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { TestProject } from "vitest/node";
 import { assertTestDatabase, TEST_DATABASE } from "./guard";
 
+const MONGODB_VERSION = "8.0.20";
+
 declare module "vitest" {
   interface ProvidedContext {
     databaseUrl: string;
@@ -15,7 +17,13 @@ declare module "vitest" {
  * los índices del schema (los @unique son parte de lo que se prueba).
  */
 export default async function setup(project: TestProject) {
-  const replSet = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: "wiredTiger" } });
+  const replSet = await MongoMemoryReplSet.create({
+    // LTS fijada: con la 8.3 (rapid release, la que trae por defecto la
+    // librería) las escrituras con write concern "majority" no se confirmaban
+    // en Linux y prisma db push se quedaba colgado en CI.
+    binary: { version: MONGODB_VERSION },
+    replSet: { count: 1, storageEngine: "wiredTiger" },
+  });
   const databaseUrl = assertTestDatabase(replSet.getUri(TEST_DATABASE));
 
   try {
